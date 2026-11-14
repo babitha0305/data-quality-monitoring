@@ -1,0 +1,6 @@
+check,injected,detected,false_positives,missed,precision,recall
+missing,822,822,0,0,1.0,1.0
+duplicate,400,400,0,0,1.0,1.0
+invalid_status,181,181,0,0,1.0,1.0
+scale_error,656,656,0,0,1.0,1.0
+outlier,78,78,0,0,1.0,1.0

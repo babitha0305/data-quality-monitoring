@@ -1,0 +1,6 @@
+check,failures,share_pct,cumulative_pct
+missing,822,38.5,38.5
+scale_error,656,30.7,69.2
+duplicate,400,18.7,87.9
+invalid_status,181,8.5,96.4
+outlier,78,3.6,100.0

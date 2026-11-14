@@ -1,0 +1,5 @@
+numpy
+pandas
+matplotlib
+# Optional, only for the Airflow DAG (normally run via Airflow's docker-compose):
+# apache-airflow
