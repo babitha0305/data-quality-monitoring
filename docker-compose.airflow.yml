@@ -11,8 +11,12 @@ services:
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
       DQ_PROJECT_DIR: /opt/airflow/project
-      # libraries the pipeline needs on top of the Airflow image
-      _PIP_ADDITIONAL_REQUIREMENTS: "scikit-learn pyyaml matplotlib joblib"
+      # Libraries the pipeline needs on top of the Airflow image. The constraints file keeps
+      # numpy/pandas at the versions Airflow was built with; without it pip upgrades numpy to 2.x
+      # and Airflow's pandas fails with "numpy.dtype size changed ... binary incompatibility".
+      _PIP_ADDITIONAL_REQUIREMENTS: >-
+        -c https://raw.githubusercontent.com/apache/airflow/constraints-2.10.5/constraints-3.12.txt
+        scikit-learn matplotlib joblib pyyaml
     volumes:
       - ./dags:/opt/airflow/dags
       - .:/opt/airflow/project
