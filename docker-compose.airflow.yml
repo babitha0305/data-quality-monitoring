@@ -1,0 +1,18 @@
+# Local Apache Airflow for the data quality DAG (single container, for demos).
+#   docker compose -f docker-compose.airflow.yml up
+# then open http://localhost:8080 (user: admin, password: see README).
+services:
+  airflow:
+    image: apache/airflow:2.10.5
+    command: standalone
+    ports:
+      - "8080:8080"
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "False"
+      DQ_PROJECT_DIR: /opt/airflow/project
+      # libraries the pipeline needs on top of the Airflow image
+      _PIP_ADDITIONAL_REQUIREMENTS: "scikit-learn pyyaml matplotlib joblib"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - .:/opt/airflow/project

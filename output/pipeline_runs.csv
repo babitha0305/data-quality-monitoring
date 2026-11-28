@@ -1,0 +1,6 @@
+run_id,started_at,status,files_loaded,rows_total,latest_quality_score,sigma_level,alert_triggered,error,duration_s
+75b50f7c,2026-11-28T17:16:25+00:00,success,30,20400,86.49,3.53,1,,9.79
+369ecde9,2026-11-28T17:21:17+00:00,success,30,20400,86.49,3.53,1,,11.64
+6022ebe1,2026-11-28T17:21:38+00:00,success,0,20400,86.49,3.53,1,,11.62
+88777368,2026-11-28T17:22:11+00:00,success,0,20400,86.49,3.53,1,,10.52
+633cdb33,2026-11-28T17:29:11+00:00,success,30,20400,86.49,3.53,1,,11.82

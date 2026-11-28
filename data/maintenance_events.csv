@@ -1,0 +1,10 @@
+event_date,line,event_type,description
+2026-10-03,L1,calibration,Routine sensor calibration
+2026-10-06,L2,calibration,Routine sensor calibration
+2026-10-08,L3,calibration,Routine sensor calibration
+2026-10-13,L2,calibration,Routine sensor calibration
+2026-10-15,L1,calibration,Routine sensor calibration
+2026-10-17,L3,fixture_change,Replaced worn test fixture
+2026-10-20,L2,firmware_update,Test station firmware v2.3 deployed
+2026-10-24,L1,calibration,Routine sensor calibration
+2026-10-27,L2,calibration,Routine sensor calibration

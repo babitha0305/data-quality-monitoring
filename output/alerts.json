@@ -1,0 +1,15 @@
+{
+  "triggered": true,
+  "date": "2026-10-30",
+  "quality_score": 86.49,
+  "reasons": [
+    "quality score 86.5% is below the 90% threshold",
+    "overall out of control (beyond 3-sigma limit + sustained shift)",
+    "L2 out of control (beyond 3-sigma limit + sustained shift)"
+  ],
+  "top_findings": [
+    "scale_error on L2 rose from 0.0% to 24.4% after the firmware update on 2026-10-20 (Test station firmware v2.3 deployed).",
+    "scale_error rate on line L2 is 9.2%, 2.9x the overall rate.",
+    "missing rate on tester T3 is 11.4%, 2.8x the overall rate."
+  ]
+}

@@ -1,5 +1,6 @@
-numpy
-pandas
-matplotlib
-# Optional, only for the Airflow DAG (normally run via Airflow's docker-compose):
-# apache-airflow
+numpy==2.5.4
+pandas==3.1.1
+matplotlib==3.11.2
+scikit-learn==1.9.1
+joblib==1.6.0
+PyYAML==6.0.4

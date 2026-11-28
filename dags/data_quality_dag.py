@@ -1,7 +1,9 @@
-"""Airflow DAG: runs the data quality pipeline daily.
+"""Airflow DAG: runs the data quality pipeline daily, one task per step.
 
-NOTE: written for Apache Airflow 2.x/3.x. Mount the project at /opt/airflow/project
-(see README) and run with the official docker-compose setup.
+ingest -> checks -> analyse (SQL + SPC) -> ml -> report (insights, alerts, HTML) -> export (CSV for Power BI)
+
+Every step reads from and writes to the SQLite warehouse, so tasks can be retried on
+their own. Start locally with:  docker compose -f docker-compose.airflow.yml up
 """
 import os
 import sys
@@ -12,41 +14,56 @@ from airflow.operators.python import PythonOperator
 
 PROJECT = os.environ.get("DQ_PROJECT_DIR", "/opt/airflow/project")
 sys.path.insert(0, PROJECT)
-os.chdir(PROJECT)
-
-import quality_pipeline as qp  # noqa: E402
-
-default_args = {"retries": 2, "retry_delay": timedelta(minutes=5)}
 
 
-def _load(**_):
-    qp.load().to_pickle("output/_stage_df.pkl")
+def _cfg():
+    from dq.config import get_logger, load_config
+    cfg = load_config(os.path.join(PROJECT, "config.yaml"))
+    get_logger(cfg)
+    return cfg
 
 
-def _check(**_):
-    import pandas as pd
-    df = pd.read_pickle("output/_stage_df.pkl")
-    qp.run_checks(df).to_pickle("output/_stage_flags.pkl")
+def _ingest(**_):
+    from dq.pipeline import step_ingest
+    return step_ingest(_cfg())
 
 
-def _save(**_):
-    import pandas as pd
-    df = pd.read_pickle("output/_stage_df.pkl")
-    flags = pd.read_pickle("output/_stage_flags.pkl")
-    _, daily, results, pareto, segments = qp.summarise(df, flags)
-    qp.save(daily, results, pareto, segments, qp.validate(flags))
-    qp.plot(daily, pareto)
+def _checks(**_):
+    from dq.pipeline import step_checks
+    return step_checks(_cfg())
+
+
+def _analyse(**_):
+    from dq.pipeline import step_analyse
+    return step_analyse(_cfg())
+
+
+def _ml(**_):
+    from dq.pipeline import step_ml
+    return step_ml(_cfg())
+
+
+def _report(**context):
+    from dq.pipeline import step_report
+    return step_report(_cfg(), {"run_id": context["run_id"]})
+
+
+def _export(**_):
+    from dq.pipeline import export_csv
+    return export_csv(_cfg())
 
 
 with DAG(
     dag_id="data_quality_monitoring",
+    description="Daily data quality checks, SPC, root cause analysis and alerting",
     start_date=datetime(2026, 11, 1),
     schedule="@daily",
     catchup=False,
-    default_args=default_args,
-    tags=["data-quality"],
+    default_args={"retries": 2, "retry_delay": timedelta(minutes=5)},
+    tags=["data-quality", "spc"],
 ) as dag:
-    load = PythonOperator(task_id="load_data", python_callable=_load)
-    check = PythonOperator(task_id="run_quality_checks", python_callable=_check)
-    save = PythonOperator(task_id="save_results_and_report", python_callable=_save)
-    load >> check >> save
+    tasks = [PythonOperator(task_id=name, python_callable=fn) for name, fn in [
+        ("ingest", _ingest), ("quality_checks", _checks), ("sql_and_spc", _analyse),
+        ("ml_anomaly_and_risk", _ml), ("insights_alerts_report", _report), ("export_for_powerbi", _export)]]
+    for upstream, downstream in zip(tasks, tasks[1:], strict=False):
+        upstream >> downstream

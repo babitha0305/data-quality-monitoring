@@ -1,0 +1,49 @@
+# Central configuration for the data quality monitoring pipeline.
+# Paths are relative to this file's folder.
+
+paths:
+  landing_dir: data/landing          # daily CSV drops (one file per test day)
+  maintenance_log: data/maintenance_events.csv
+  truth: data/truth.csv              # ground truth for injected faults (synthetic data only)
+  database: output/quality.db
+  output_dir: output
+  log_dir: logs
+
+# Data contract: the pipeline stops if incoming files break these rules.
+schema:
+  required_columns: [row_id, test_id, test_date, line, tester, part_type, measured_value, unit, status, duration_s]
+  allowed_lines: [L1, L2, L3]
+  allowed_testers: [T1, T2, T3, T4]
+  allowed_units: [V]
+  max_null_fraction: 0.25            # a column more than 25% empty = broken feed, not a data quality issue
+
+checks:
+  valid_status: [PASS, FAIL]
+  scale_error_threshold: 100         # volts; above this the value was logged in mV
+  outlier_robust_z: 8                # median/MAD z-score
+
+spc:
+  baseline_days: 14                  # control limits are set from this stable period (Phase I)
+  sigma_limits: 3
+  run_rule_length: 8                 # Western Electric rule: 8 points in a row on one side of the centre line
+
+capability:
+  lower_spec: 3.15                   # volts
+  upper_spec: 3.45
+  target_cpk: 1.33
+
+event_impact:
+  window_days: 7                     # compare failure rates 7 days before vs after each maintenance event
+  min_increase_pp: 2.0               # flag events that raise a check's failure rate by >= 2 percentage points
+
+ml:
+  anomaly_contamination: 0.12        # expected share of anomalous line-days
+  train_until: "2026-10-24"          # time-based split for the risk model
+  random_state: 42
+
+root_cause:
+  min_lift: 2.0                      # segments failing >= 2x the overall rate are flagged
+
+alerts:
+  min_quality_score: 90.0            # alert if the latest day's quality score drops below this
+  # Optional: set DQ_WEBHOOK_URL (Teams / Slack incoming webhook) as an environment variable to send alerts.

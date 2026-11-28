@@ -1,0 +1,18 @@
+{
+  "train_rows": 15781,
+  "test_rows": 4619,
+  "split": "train < 2026-10-24 <= test",
+  "test_failure_rate": 0.1544,
+  "roc_auc": 0.642,
+  "pr_auc": 0.258,
+  "precision_at_0_5": 0.24,
+  "recall_at_0_5": 0.583,
+  "feature_importance": {
+    "tester": 0.414,
+    "last_event_type": 0.34,
+    "days_since_event": 0.086,
+    "line": 0.067,
+    "day_of_week": 0.057,
+    "part_type": 0.037
+  }
+}

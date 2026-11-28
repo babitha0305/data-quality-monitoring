@@ -1,0 +1,98 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * *"        # daily monitoring run at 06:00 UTC
+  workflow_dispatch:            # "Run workflow" button in the Actions tab
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Lint (ruff)
+        run: ruff check .
+      - name: Unit and end-to-end tests
+        run: pytest --cov --cov-report=term-missing --cov-fail-under=85
+
+  pipeline:
+    name: Run quality pipeline
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      DQ_WEBHOOK_URL: ${{ secrets.DQ_WEBHOOK_URL }}   # optional Teams/Slack webhook (repo secret)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - name: Generate data and run pipeline
+        run: |
+          python -m dq generate
+          python -m dq run --full-refresh
+      - name: Write job summary
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json, pandas as pd
+          a = json.load(open("output/alerts.json"))
+          s = pd.read_csv("output/sigma_level.csv").iloc[0]
+          print(f"## Data quality run: {'🔴 ALERT' if a['triggered'] else '🟢 OK'}")
+          print(f"Latest day **{a['date']}**: quality score **{a['quality_score']:.1f}%** · "
+                f"sigma level **{s.sigma_level}** · DPMO **{s.dpmo:,.0f}**\n")
+          for r in a["reasons"]:
+              print(f"- {r}")
+          print("\n### Top findings")
+          for r in pd.read_csv("output/insights.csv").head(5).itertuples():
+              print(f"{r.priority}. **{r.severity}**: {r.finding}<br>→ {r.recommended_action}")
+          EOF
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-results
+          path: |
+            output/*.csv
+            output/*.json
+            output/report.html
+            output/charts/
+            logs/pipeline.log
+      - name: Prepare report site
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          mkdir -p site
+          cp output/report.html site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: site
+
+  deploy:
+    name: Publish report to GitHub Pages
+    needs: pipeline
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
