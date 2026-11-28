@@ -11,4 +11,5 @@ COPY config.yaml .
 COPY dq/ dq/
 COPY sql/ sql/
 
-CMD ["sh", "-c", "python -m dq generate && python -m dq run --full-refresh"]
+# real data (fresh download from GitHub), then validation mode
+CMD ["sh", "-c", "python -m dq ci-run --fetch && python -m dq generate && python -m dq run --full-refresh"]

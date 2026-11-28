@@ -1,66 +1,85 @@
-# Data Quality Monitoring & Root Cause Analysis
+# Engineering Quality Analytics: Arm CI Monitoring
 
 [![CI/CD](https://github.com/babitha0305/data-quality-monitoring/actions/workflows/ci.yml/badge.svg)](https://github.com/babitha0305/data-quality-monitoring/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.13-blue)
-![Tests](https://img.shields.io/badge/tests-27%20passing-brightgreen)
-![Coverage](https://img.shields.io/badge/coverage-98%25-brightgreen)
+![Tests](https://img.shields.io/badge/tests-48%20passing-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-97%25-brightgreen)
 
-An automated pipeline that monitors the quality of engineering test data, detects when the process goes out of statistical control, traces the **root cause** to a specific production line, tester or maintenance event, and **alerts engineers** with a recommended action.
+An automated quality analytics pipeline for **real engineering data**: CI test runs from **Arm's open-source repositories** (CMSIS-DSP, CMSIS-NN, CMSIS_6, abi-aa). It measures quality performance, detects when a project goes out of statistical control, traces failures to their **root cause**, measures **recovery time**, predicts **failure risk**, and **alerts** with a recommended action.
 
-**[View the latest automated report](https://babitha0305.github.io/data-quality-monitoring/)**: rebuilt and published by GitHub Actions every day.
+**[Live report](https://babitha0305.github.io/data-quality-monitoring/)**: GitHub Actions fetches fresh CI runs from Arm's repositories and republishes it every day.
 
-![Power BI dashboard](dashboard/dashboard_preview.png)
+## Project evolution
+I built this in two stages, on purpose:
 
-## What it does
-
-| Stage | What happens | Tools |
+| Version | Data | Why |
 |---|---|---|
-| **Ingest** | Loads daily test-log files incrementally (only new or changed files, tracked by SHA-256) and joins a second source, the maintenance log | Python, SQLite |
-| **Validate** | A data contract checks every file (schema, types, allowed values, null limits). Broken files are quarantined, not loaded | Python |
-| **Check** | 5 row-level quality rules: missing value, duplicate ID, invalid status, unit/scale error, robust z-score outlier | pandas, NumPy |
-| **Analyse** | Daily quality score with 7-day rolling average, Pareto of causes, root-cause "lift" by line and tester, maintenance event impact | **SQL** (CTEs, window functions) |
-| **SPC / Six Sigma** | p-charts with control limits from a baseline period, Western Electric rules, DPMO, sigma level, Cp/Cpk | Python, statistics |
-| **ML** | IsolationForest anomaly detection on line-days; RandomForest failure-risk model with a time-based train/test split | scikit-learn |
-| **Act** | Prioritised findings with recommended actions, automatic alerts (Teams/Slack webhook), HTML report, CSV export for Power BI | Python, Power BI |
-| **Automate** | Airflow DAG (one task per step, retries); GitHub Actions CI/CD runs lint, tests and the pipeline, then publishes the report | Airflow, GitHub Actions, Docker |
+| **v1: workflow first** | Synthetic test logs with **planted faults** and a ground-truth file | To build and *prove* the whole workflow (ingestion, checks, SQL, SPC, ML, alerts, CI/CD, Airflow) on data where every answer is known, so detection accuracy (precision, recall, F1) can be measured exactly |
+| **v2: real data** | **2,022 real CI runs** from 4 Arm repositories (Jan–Nov 2026), via the GitHub API | To apply the proven methods to messy real engineering data, the kind a quality team at a processor IP company works with: verification and CI results |
+
+The synthetic data is kept as **validation mode**, because it's the only place with ground truth. Details are in [CHANGELOG.md](CHANGELOG.md).
+
+## Key findings (real data, snapshot of 28 Nov 2026)
+
+| | Finding |
+|---|---|
+| **Quality level** | 1,878 rated runs, **11.3% failure rate** overall: CMSIS-DSP 17.8%, CMSIS-NN 9.7%, CMSIS_6 8.1%, abi-aa 4.2% |
+| **Incident detected by SPC** | Week of **17 Aug 2026**: **60 of 64 CMSIS-DSP runs failed (94%)** against a normal 6.6%, far above the 3σ limit. Most failures were in *Neon tests* and *Python Wrapper Windows* |
+| **Pareto** | **5 of 23 failing workflows cause 59% of all failures**, and 7 cause 75% |
+| **Root cause** | CMSIS-NN *Deploy static content to GitHub Pages* fails **72%** of the time, **7.4×** its repository's rate (31 of 43 runs, binomial p = 2×10⁻²²). CMSIS-DSP *Python Wrapper Windows* fails 52%, 2.9× (p = 1×10⁻⁵) |
+| **Recovery time (MTTR)** | When the default branch breaks, recovery takes **21.6 h on average (median 1.8 h)**. CMSIS-DSP averages 39 h and CMSIS_6 3 h. CMSIS-DSP *CPP Tests* has been failing on main since 28 Oct |
+| **Re-runs** | 236 runs (13%) were re-run and 229 passed on retry. Most came from one week (35 re-runs in the week of 26 Oct), which points to a bulk re-run rather than flaky tests |
+| **Data quality of the source** | **30% of run durations are invalid** (> 24 h or ≤ 0). GitHub's `updated_at` changes whenever a run is touched later, so it isn't an end time. Duration metrics need the timing API instead |
+| **Prediction** | A random forest predicts failing runs with **F1 0.42** against 0.16 for a naive baseline (ROC AUC 0.70). The top 10% riskiest runs contain **3.5× the average failure rate**. Strongest predictors: *previous run failed* and *recent failure rate*, so failures cluster |
+
+![Weekly CI failure rate p-chart](output/arm_ci/charts/ci_p_chart.png)
+
+![Workflows causing the most failures](output/arm_ci/charts/ci_pareto.png)
+
+## How it works
 
 ```mermaid
 flowchart LR
-    A[Daily test-log files] --> I[Incremental ingest + data contract]
-    M[Maintenance log] --> I
+    G[GitHub REST API<br>Arm repositories] -->|daily fetch, personal fields dropped| L[Landing files]
+    L --> I[Incremental ingest + data contract]
     I -->|rejected files| Q[(Quarantine log)]
     I --> W[(SQLite warehouse)]
-    W --> C[Quality checks]
+    W --> C[Data quality checks]
     C --> S[SQL analysis]
-    S --> P[SPC + Six Sigma]
-    S --> ML[ML anomaly + risk]
-    P --> F[Insights + recommended actions]
+    S --> P[SPC + recovery time]
+    S --> ML[Failure-risk model]
+    P --> F[Findings + recommended actions]
     ML --> F
     F --> AL[Alerts: Teams / Slack]
     F --> R[HTML report on GitHub Pages]
-    F --> BI[Power BI dashboard]
+    F --> BI[Power BI]
 ```
 
-## Key results
+| Stage | Real data (Arm CI) | Tools |
+|---|---|---|
+| **Fetch** | GitHub REST API with pagination, rate-limit handling and partial-save. Usernames, names and emails are dropped, and branch names reduced to a type | Python |
+| **Ingest** | Only new or changed files are loaded (SHA-256), and files that break the data contract are quarantined | Python, SQLite |
+| **Check** | Duplicates within a download, missing or unknown conclusions, stuck runs, invalid durations | pandas |
+| **Analyse** | Weekly failure rate (4-week rolling average, LAG), failure Pareto, root-cause lift, re-runs and flaky commits, recovery incidents | **SQL**: CTEs, window functions, correlated subqueries |
+| **SPC** | Weekly p-charts per repository with baseline limits, Western Electric rules, worse/better direction, minimum sample size | Python, statistics |
+| **Root cause** | Lift by workflow, trigger and branch type, each with a binomial significance test | SQL, SciPy |
+| **ML** | Failure prediction from information known at run start, time-ordered split, 3 models compared, threshold chosen on a validation window | scikit-learn |
+| **Act** | Prioritised findings with actions, webhook alerts, HTML report, CSVs for Power BI | Python, Power BI |
+| **Automate** | Airflow DAGs; GitHub Actions runs lint, tests and both pipelines daily and publishes the reports | Airflow, GitHub Actions, Docker |
 
-> **The dataset is synthetic.** It simulates 20,400 test records (30 days, 3 production lines, 4 testers), with faults **injected at known rates** and ground truth saved in `data/truth.csv`. This makes it possible to measure exactly how well the pipeline detects problems. The results below validate the method; they are not findings about real-world data.
+## Validation mode (synthetic data with ground truth)
+Real data has no record of which data-quality problems really happened, so detection accuracy is measured on a synthetic dataset with **planted faults**: 20,400 test records, 3 production lines, 4 testers, and a firmware update that silently breaks one line. [Validation report](https://babitha0305.github.io/data-quality-monitoring/synthetic.html)
 
-- **10.2%** of records (2,081 of 20,400) failed at least one check. **3 of 5 causes made up 87.9% of failures** (missing values 38.5%, scale errors 30.7%, duplicates 18.7%).
-- **Root cause found automatically:** scale errors on line **L2 rose from 0.0% to 24.4%** in the week after the **firmware update on 20 Oct**, found by joining the quality results to the maintenance log.
-- **Tester T3** has a missing-value rate of **11.4%**, 2.8× the overall rate (about 1.5% for the other testers).
-- **SPC:** the overall process and L2 went **out of statistical control from 20 Oct** (11 of 16 monitoring days signalled), while **L1 and L3 stayed in control**, which shows the problem is local.
-- **Six Sigma:** **20,951 DPMO = 3.53σ** overall; L2 drops to 3.33σ and T3 to 3.30σ.
-- **Process capability:** Cpk **1.00**, below the 1.33 target, so the measurement process itself has too much variation, separate from the data faults.
-- **Detection accuracy:** all **2,137 injected faults** were detected with **100% precision and recall**. These faults are deliberately simple, so treat this as a correctness check of the pipeline.
-- **ML:** IsolationForest flagged 11 unusual line-days (6 on L2). The risk model (ROC AUC 0.64 on unseen days) ranks **L2 × T3** as the highest-risk combination, matching both planted faults.
+| Component | Method | Precision | Recall | F1 | Other |
+|---|---|---|---|---|---|
+| Quality checks | 5 rules (micro average) | 1.00 | 1.00 | 1.00 | all 2,137 planted faults found |
+| SPC p-chart | 3σ limits + 8-point run rule | 1.00 | 1.00 | 1.00 | detection delay **0 days**, no false alarms |
+| Anomaly detection | IsolationForest on baseline robust z-scores | 0.82 | 0.82 | 0.82 | ROC AUC 0.985 (was F1 0.45 before the fix) |
+| Risk model | random forest vs naive baseline | 0.16 | 0.97 | 0.27 | lift@10% **2.23×** (baseline 1.00×) |
 
-![p-chart](output/charts/p_chart.png)
+It also found the planted root cause by itself: scale errors on line L2 rose from 0% to 24.4% after the 20 Oct firmware update. It also covers Six Sigma metrics (20,951 DPMO = 3.53σ, Cpk 1.00) and the [Power BI dashboard](dashboard/).
 
-### Recommended actions (generated by the pipeline)
-1. Review or roll back the **L2 firmware v2.3** update, and add a range check at source that rejects values above 100 V.
-2. Audit **tester T3**'s test setup and data-entry routine; make the measurement field mandatory.
-3. Enforce a unique `test_id` at the source system to stop duplicate uploads.
-4. Reduce measurement variation (fixture, sensor resolution) to bring Cpk above 1.33.
+![Power BI dashboard](dashboard/dashboard_preview.png)
 
 ## Run it
 
@@ -69,60 +88,44 @@ python -m venv venv
 venv\Scripts\activate              # Windows  (macOS/Linux: source venv/bin/activate)
 pip install -r requirements-dev.txt
 
-python -m dq generate              # create the synthetic dataset in data/
-python -m dq run --full-refresh    # run the whole pipeline (about 10 s)
-python -m dq run                   # incremental: only new or changed files are loaded
-pytest --cov                       # 27 tests
+# real data
+python -m dq ci-fetch              # download CI runs from Arm's repositories (GitHub API)
+python -m dq ci-run                # analyse them -> output/arm_ci/report.html
+
+# validation mode
+python -m dq generate              # synthetic data with planted faults
+python -m dq run                   # -> output/report.html
+
+pytest --cov                       # 48 tests, no network needed
 ```
 
-Outputs land in `output/`: `report.html`, CSVs for Power BI, `alerts.json`, `charts/` and `quality.db`. Logs go to `logs/pipeline.log`, and every run is recorded in the `pipeline_runs` table.
+- **GitHub API limit:** 60 requests/hour without a token, which is enough for one fetch. Set `GITHUB_TOKEN` for more. A snapshot is committed in `data/arm_ci/landing/`, so `ci-run` also works offline.
+- **Alerts to Teams or Slack:** set `DQ_WEBHOOK_URL` to an incoming webhook (or add it as a repository secret).
+- **Docker:** `docker build -t dq-pipeline .` then `docker run --rm dq-pipeline`
+- **Airflow:** `docker compose -f docker-compose.airflow.yml up`, then open http://localhost:8080 (user `admin`; password: `docker compose -f docker-compose.airflow.yml exec airflow cat /opt/airflow/standalone_admin_password.txt`). There are two daily DAGs: `arm_ci_quality_monitoring` (fetch → ingest → checks → SQL/SPC/recovery → ML → report → export) and `data_quality_monitoring` (validation mode).
+- All thresholds are in [`config.yaml`](config.yaml).
 
-**Alerts to Teams or Slack:** create an incoming webhook and set it as an environment variable (or as the `DQ_WEBHOOK_URL` repository secret for GitHub Actions):
-```bash
-set DQ_WEBHOOK_URL=https://...      # Windows CMD   (PowerShell: $env:DQ_WEBHOOK_URL="https://...")
-```
-
-**Docker:** `docker build -t dq-pipeline .` then `docker run --rm dq-pipeline`
-
-**Airflow:** `docker compose -f docker-compose.airflow.yml up`, then open http://localhost:8080 (user `admin`; password: `docker compose -f docker-compose.airflow.yml exec airflow cat /opt/airflow/standalone_admin_password.txt`). The DAG `data_quality_monitoring` runs daily: `ingest → quality_checks → sql_and_spc → ml_anomaly_and_risk → insights_alerts_report → export_for_powerbi`, with 2 retries per task.
-
-All thresholds (control-limit baseline, spec limits, lift, alert threshold and more) are in [`config.yaml`](config.yaml).
-
-## Power BI dashboard
-Open [`dashboard/data_quality_dashboard.pbix`](dashboard/) in Power BI Desktop. If your folder differs, update *Transform data → Data source settings* to point at `output/`. The dashboard reads these files:
-
-| File | Visual |
-|---|---|
-| `daily_quality.csv` | quality score trend with 7-day average |
-| `pareto.csv` | failures by cause (bar + cumulative line) |
-| `root_cause_segments.csv` | lift by line and tester (lift ≥ 2 highlighted) |
-| `spc_pchart.csv` | control chart (p, UCL, LCL, centre) with a `scope` slicer |
-| `sigma_level.csv`, `process_capability.csv` | sigma level, DPMO and Cpk cards |
-| `event_impact.csv` | before/after failure rate per maintenance event |
-| `insights.csv`, `anomalies.csv`, `risk_scores.csv` | findings table, ML anomalies, risk ranking |
-
-## CI/CD
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push and pull request, and daily at 06:00 UTC:
-1. **Lint and test:** `ruff` and `pytest` (fails if coverage drops below 85%).
-2. **Run pipeline:** generates data, runs the pipeline, writes a summary with the alert status and top findings to the run page, and uploads the results as an artifact.
-3. **Deploy:** publishes `report.html` to GitHub Pages.
+## Power BI
+Real data: `output/arm_ci/`, with `weekly_quality.csv` (trend, slicer on `scope`), `ci_spc_pchart.csv` (control chart), `workflow_pareto.csv`, `root_cause_lift.csv`, `recovery_incidents.csv`, `ci_repo_summary.csv` (MTTR and failure-rate cards) and `insights.csv`.
+Validation mode: [`dashboard/data_quality_dashboard.pbix`](dashboard/) reads `output/*.csv`.
 
 ## Project structure
 ```
-dq/                 pipeline package
-  ingest.py         incremental loading + quarantine      validate.py   data contract
-  checks.py         row-level quality rules                analysis.py   runs the SQL layer
-  spc.py            p-charts, Western Electric, sigma, Cpk ml.py         IsolationForest + RandomForest
-  insights.py       findings -> recommended actions        alerts.py     webhook alerts
-  report.py         charts + HTML report                   pipeline.py   orchestration, run tracking
-sql/                01_daily_quality … 05_event_impact (CTEs, window functions, date joins)
-tests/              27 unit + end-to-end tests (98% coverage)
-dags/               Airflow DAG
-dashboard/          Power BI report
+dq/ci/              real-data pipeline (Arm CI)
+  fetch.py          GitHub API client, pagination, rate limits, privacy
+  checks.py         CI data contract + data quality checks
+  analysis.py       weekly SPC, sigma level, MTTR            model.py   failure prediction
+  report.py         findings, alerts, charts, HTML           pipeline.py orchestration
+dq/                 shared + validation-mode pipeline (ingest, SPC, ML, evaluation, alerts, report)
+sql/arm_ci/         01_ci_runs … 06_recovery_incidents
+sql/                validation-mode SQL
+tests/              48 tests: unit, SQL, mocked API, end-to-end (97% coverage)
+dags/               arm_ci_dag.py, data_quality_dag.py
 config.yaml         every threshold in one place
 ```
 
 ## Limitations and next steps
-- The data is synthetic and the faults are simple, so detection is perfect by design. On real data the checks and thresholds would need tuning with engineers.
-- The risk model is modest (ROC AUC 0.64) because most faults are random. It's useful for ranking where to look, not for predicting individual failures.
-- Next: move the transformations to dbt, load from a real database or API, store outputs in cloud storage (Azure Blob / S3) with Power BI Service scheduled refresh, and add an LLM-written weekly summary.
+- **Run-level data only.** Job and step-level results (which test failed) need one API call per run, so they need a token. That's the next step, to separate test failures from infrastructure failures.
+- The snapshot is small (hundreds of runs per repository), so weeks with fewer than 10 runs aren't charted and every root cause is tested for significance.
+- GitHub returns only the latest attempt of a re-run, so "passed on retry" is a lower bound on instability.
+- Next: a FastAPI service that serves results and accepts new test data, dbt for the SQL layer, and cloud storage with Power BI Service refresh.

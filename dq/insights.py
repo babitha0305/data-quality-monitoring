@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from dq.config import get_logger, read_table, write_table
+from dq.config import get_logger, has_table, read_table, write_table
 
 ACTIONS = {
     "missing": "Audit the test setup and data-entry routine for {seg}; "
@@ -26,7 +26,9 @@ def build_insights(con, cfg: dict) -> pd.DataFrame:
 
     # 1. Maintenance events followed by a jump in a check's failure rate (second data source)
     ev = read_table(con, "event_impact")
-    ev = ev[(ev.change_pp >= cfg["event_impact"]["min_increase_pp"]) & (ev.rank_for_line_check == 1)]
+    e = cfg["event_impact"]
+    ev = ev[(ev.change_pp >= e["min_increase_pp"]) & (ev.rank_for_line_check == 1)
+            & (ev.before_rows >= e["min_rows_per_window"]) & (ev.after_rows >= e["min_rows_per_window"])]
     for r in ev.itertuples():
         add("high", "root cause: maintenance event",
             f"{r.check} on {r.line} rose from {r.before_fail_pct:.1f}% to {r.after_fail_pct:.1f}% "
@@ -85,8 +87,7 @@ def build_insights(con, cfg: dict) -> pd.DataFrame:
         f"({', '.join(top.check)}).",
         "; ".join(f"{r.check} {r.share_pct}%" for r in top.itertuples()),
         "Prioritise fixes for these causes first (80/20 rule).")
-    anom = read_table(con, "anomalies")
-    hits = anom[anom.is_anomaly == 1]
+    hits = read_table(con, "anomalies").query("is_anomaly == 1") if has_table(con, "anomalies") else []
     if len(hits):
         by_line = hits.line.value_counts()
         add("info", "machine learning",

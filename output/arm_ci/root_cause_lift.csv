@@ -1,0 +1,47 @@
+repo,dimension,segment,runs,failures,fail_rate_pct,repo_fail_rate_pct,lift_vs_repo,rank_in_dimension
+ARM-software/CMSIS-NN,workflow,Deploy static content to GitHub Pages,43,31,72.09,9.69,7.44,1
+ARM-software/CMSIS-NN,event,workflow_dispatch,45,31,68.89,9.69,7.11,1
+ARM-software/CMSIS-NN,branch_type,other,46,31,67.39,9.69,6.96,1
+ARM-software/CMSIS-DSP,workflow,Python Wrapper Windows,33,17,51.52,17.8,2.89,1
+ARM-software/CMSIS_6,workflow,Core Checks,112,22,19.64,8.08,2.43,1
+ARM-software/CMSIS-NN,workflow,Check clang-format,30,7,23.33,9.69,2.41,2
+ARM-software/CMSIS-DSP,workflow,CPP Tests,57,21,36.84,17.8,2.07,2
+ARM-software/CMSIS-DSP,branch_type,pull_request,234,80,34.19,17.8,1.92,1
+ARM-software/CMSIS-DSP,event,pull_request,234,80,34.19,17.8,1.92,1
+ARM-software/CMSIS_6,workflow,Deploy static content to GitHub Pages,34,5,14.71,8.08,1.82,2
+ARM-software/CMSIS_6,event,workflow_dispatch,36,5,13.89,8.08,1.72,1
+ARM-software/CMSIS_6,event,workflow_run,58,8,13.79,8.08,1.71,2
+ARM-software/CMSIS_6,workflow,Publish CoreValidation Results,58,8,13.79,8.08,1.71,3
+ARM-software/abi-aa,event,pull_request,113,7,6.19,4.19,1.48,1
+ARM-software/CMSIS_6,branch_type,other,52,6,11.54,8.08,1.43,1
+ARM-software/abi-aa,branch_type,pull_request,95,5,5.26,4.19,1.26,1
+ARM-software/CMSIS_6,event,pull_request,274,27,9.85,8.08,1.22,3
+ARM-software/CMSIS_6,branch_type,pull_request,242,23,9.5,8.08,1.18,2
+ARM-software/CMSIS-DSP,workflow,C Tests,130,26,20.0,17.8,1.12,3
+ARM-software/CMSIS-DSP,workflow,Neon tests,132,25,18.94,17.8,1.06,4
+ARM-software/abi-aa,workflow,CI,167,7,4.19,4.19,1.0,1
+ARM-software/CMSIS-NN,event,pull_request,316,24,7.59,9.69,0.78,2
+ARM-software/CMSIS-DSP,workflow,Build documentation and pack,131,18,13.74,17.8,0.77,5
+ARM-software/CMSIS-NN,branch_type,pull_request,294,22,7.48,9.69,0.77,2
+ARM-software/CMSIS_6,branch_type,default,238,14,5.88,8.08,0.73,3
+ARM-software/abi-aa,branch_type,default,66,2,3.03,4.19,0.72,2
+ARM-software/CMSIS-NN,workflow,CMSIS NN Float CM55 FVP Regression,63,4,6.35,9.69,0.66,3
+ARM-software/CMSIS-DSP,event,push,238,27,11.34,17.8,0.64,2
+ARM-software/CMSIS-NN,workflow,CMSIS NN Integer CM55 FVP Regression,65,4,6.15,9.69,0.64,4
+ARM-software/CMSIS-DSP,branch_type,default,287,24,8.36,17.8,0.47,2
+ARM-software/CMSIS-NN,workflow,CMSIS NN Library Variant Matrix,66,3,4.55,9.69,0.47,5
+ARM-software/CMSIS_6,event,dynamic,71,2,2.82,8.08,0.35,4
+ARM-software/CMSIS-NN,workflow,CMSIS NN Float Host Regression,64,2,3.13,9.69,0.32,6
+ARM-software/CMSIS_6,workflow,CoreValidation,97,2,2.06,8.08,0.26,4
+ARM-software/CMSIS_6,workflow,Build documentation and pack,159,3,1.89,8.08,0.23,5
+ARM-software/CMSIS-DSP,branch_type,other,75,3,4.0,17.8,0.22,3
+ARM-software/CMSIS-NN,workflow,Build documentation and pack,101,2,1.98,9.69,0.2,7
+ARM-software/CMSIS-NN,workflow,Verify that PDSC file is up to date,102,2,1.96,9.69,0.2,8
+ARM-software/CMSIS-NN,branch_type,default,237,3,1.27,9.69,0.13,3
+ARM-software/CMSIS_6,event,push,93,1,1.08,8.08,0.13,5
+ARM-software/CMSIS-DSP,event,dynamic,47,0,0.0,17.8,0.0,3
+ARM-software/CMSIS-DSP,event,workflow_dispatch,77,0,0.0,17.8,0.0,3
+ARM-software/CMSIS-DSP,workflow,Deploy static content to Pages,71,0,0.0,17.8,0.0,6
+ARM-software/CMSIS-NN,event,dynamic,43,0,0.0,9.69,0.0,3
+ARM-software/CMSIS-NN,event,push,172,0,0.0,9.69,0.0,3
+ARM-software/abi-aa,event,push,54,0,0.0,4.19,0.0,2

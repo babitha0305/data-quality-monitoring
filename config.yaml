@@ -35,10 +35,12 @@ capability:
 event_impact:
   window_days: 7                     # compare failure rates 7 days before vs after each maintenance event
   min_increase_pp: 2.0               # flag events that raise a check's failure rate by >= 2 percentage points
+  min_rows_per_window: 200           # ...but only with enough records before AND after to trust the comparison
 
 ml:
   anomaly_contamination: 0.12        # expected share of anomalous line-days
-  train_until: "2026-10-24"          # time-based split for the risk model
+  train_until: "2026-10-24"          # time-based split for the risk model: test = this date onward
+  validation_days: 4                 # last 4 training days pick the model and decision threshold
   random_state: 42
 
 root_cause:
@@ -47,3 +49,42 @@ root_cause:
 alerts:
   min_quality_score: 90.0            # alert if the latest day's quality score drops below this
   # Optional: set DQ_WEBHOOK_URL (Teams / Slack incoming webhook) as an environment variable to send alerts.
+
+# ---------------------------------------------------------------------------------------------
+# Real data: CI (continuous integration) runs from Arm's open-source repositories on GitHub.
+# `python -m dq ci-fetch` downloads them, `python -m dq ci-run` analyses them.
+# Only engineering fields are kept - usernames, names and emails are dropped at download.
+arm_ci:
+  repos:
+    - ARM-software/CMSIS-DSP         # signal processing library for Arm Cortex processors
+    - ARM-software/CMSIS-NN          # neural network kernels for Arm Cortex-M
+    - ARM-software/CMSIS_6           # core software interface for Arm Cortex-M
+    - ARM-software/abi-aa            # Arm architecture ABI specifications
+  max_pages: 10                      # 100 runs per page; set GITHUB_TOKEN to raise the API rate limit
+  paths:
+    landing_dir: data/arm_ci/landing
+    database: output/arm_ci/ci_quality.db
+    output_dir: output/arm_ci
+  checks:
+    max_duration_min: 1440           # a run longer than 24 h is treated as an invalid timing
+    stuck_after_hours: 24            # a run still queued / in progress after 24 h is stuck
+  spc:
+    baseline_weeks: 8                # control limits from each repo's first 8 charted weeks
+    sigma_limits: 3
+    run_rule_length: 8
+    min_runs_per_week: 10            # weeks with fewer rated runs are too small to judge
+  root_cause:
+    min_lift: 1.5                    # workflows failing >= 1.5x the repo's rate are flagged
+    min_runs: 15                     # ...if they have at least 15 runs
+  recovery:
+    slow_mttr_hours: 24              # flag repos whose main branch takes > 24 h to recover on average
+    min_incidents: 3                 # ...based on at least 3 incidents
+    min_runs_on_main: 3              # a "still broken" workflow must be a regular one...
+    active_within_days: 30           # ...that ran in the last 30 days (otherwise it was abandoned)
+  ml:
+    test_fraction: 0.25              # newest 25% of runs = unseen test set
+    validation_fraction: 0.15        # the 15% before that pick the model and threshold
+    top_workflows: 20                # rarer workflows are grouped as "other"
+    random_state: 42
+  alerts:
+    max_weekly_failure_rate_pct: 20  # alert if the latest week's failure rate is above this

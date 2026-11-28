@@ -27,8 +27,21 @@ def load_config(path: str | Path | None = None, overrides: dict | None = None) -
     for section, values in (overrides or {}).items():
         cfg.setdefault(section, {}).update(copy.deepcopy(values))
     base = path.resolve().parent
-    cfg["paths"] = {k: (Path(v) if Path(v).is_absolute() else base / v) for k, v in cfg["paths"].items()}
+
+    def resolve(paths: dict) -> dict:
+        return {k: (Path(v) if Path(v).is_absolute() else base / v) for k, v in paths.items()}
+
+    cfg["paths"] = resolve(cfg["paths"])
+    if "arm_ci" in cfg:
+        cfg["arm_ci"]["paths"] = resolve(cfg["arm_ci"]["paths"])
     return cfg
+
+
+def ci_view(cfg: dict) -> dict:
+    """Config view for the Arm CI pipeline: same shape as the main config, CI paths swapped in."""
+    view = dict(cfg)
+    view["paths"] = {**cfg["paths"], **cfg["arm_ci"]["paths"]}
+    return view
 
 
 def get_logger(cfg: dict | None = None) -> logging.Logger:
@@ -61,6 +74,10 @@ def connect(cfg: dict) -> Iterator[sqlite3.Connection]:
         con.commit()
     finally:
         con.close()
+
+
+def has_table(con: sqlite3.Connection, name: str) -> bool:
+    return con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
 
 
 def read_table(con: sqlite3.Connection, name: str) -> pd.DataFrame:

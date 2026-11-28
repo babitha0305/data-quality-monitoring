@@ -43,7 +43,14 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
       - run: pip install -r requirements.txt
-      - name: Generate data and run pipeline
+      - name: Fetch fresh CI runs from Arm's GitHub repositories (real data)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # automatic token: higher API rate limit
+        # if the API is unavailable, the committed snapshot in data/arm_ci/landing is used
+        run: python -m dq ci-fetch || echo "::warning::GitHub API fetch failed - using the committed snapshot"
+      - name: Run real-data pipeline (Arm CI)
+        run: python -m dq ci-run --full-refresh
+      - name: Run validation pipeline (synthetic data with ground truth)
         run: |
           python -m dq generate
           python -m dq run --full-refresh
@@ -51,16 +58,20 @@ jobs:
         run: |
           python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
           import json, pandas as pd
-          a = json.load(open("output/alerts.json"))
-          s = pd.read_csv("output/sigma_level.csv").iloc[0]
-          print(f"## Data quality run: {'🔴 ALERT' if a['triggered'] else '🟢 OK'}")
-          print(f"Latest day **{a['date']}**: quality score **{a['quality_score']:.1f}%** · "
-                f"sigma level **{s.sigma_level}** · DPMO **{s.dpmo:,.0f}**\n")
+          a = json.load(open("output/arm_ci/alerts.json"))
+          s = pd.read_csv("output/arm_ci/ci_repo_summary.csv").iloc[0]
+          print(f"## Arm CI quality: {'🔴 ALERT' if a['triggered'] else '🟢 OK'}")
+          print(f"**{a['date']}**: pass rate **{a['quality_score']:.1f}%** · overall failure rate "
+                f"**{s.failure_rate_pct}%** over {s.rated_runs:,} runs · mean recovery time **{s.mttr_hours} h**\n")
           for r in a["reasons"]:
               print(f"- {r}")
           print("\n### Top findings")
-          for r in pd.read_csv("output/insights.csv").head(5).itertuples():
+          for r in pd.read_csv("output/arm_ci/insights.csv").head(6).itertuples():
               print(f"{r.priority}. **{r.severity}**: {r.finding}<br>→ {r.recommended_action}")
+          ev = pd.read_csv("output/model_evaluation.csv")
+          print("\n### Validation mode (synthetic ground truth)")
+          for r in ev.itertuples():
+              print(f"- {r.component} / {r.method}: F1 **{r.f1}**")
           EOF
       - name: Upload results
         uses: actions/upload-artifact@v7
@@ -71,12 +82,17 @@ jobs:
             output/*.json
             output/report.html
             output/charts/
+            output/arm_ci/*.csv
+            output/arm_ci/*.json
+            output/arm_ci/report.html
+            output/arm_ci/charts/
             logs/pipeline.log
       - name: Prepare report site
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           mkdir -p site
-          cp output/report.html site/index.html
+          cp output/arm_ci/report.html site/index.html
+          cp output/report.html site/synthetic.html
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

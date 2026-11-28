@@ -14,7 +14,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from dq.config import read_table  # noqa: E402
+from dq.config import has_table, read_table  # noqa: E402
 
 BLUE, RED, GREY, ORANGE = "#2563eb", "#dc2626", "#6b7280", "#ea580c"
 
@@ -93,11 +93,12 @@ def write_report(con, cfg: dict, alert: dict, run_info: dict) -> Path:
     sigma = read_table(con, "sigma_level")
     insights = read_table(con, "insights")
     cap = read_table(con, "process_capability")
-    risk = read_table(con, "risk_scores").head(6)
+    has_ml = has_table(con, "risk_scores")
+    risk = read_table(con, "risk_scores").head(6) if has_ml else None
     metrics_path = out_dir / "model_metrics.json"
-    metrics = json.loads(metrics_path.read_text()) if metrics_path.exists() else {}
-    detection = (read_table(con, "detection_validation")
-                 if con.execute("SELECT 1 FROM sqlite_master WHERE name='detection_validation'").fetchone() else None)
+    metrics = json.loads(metrics_path.read_text()) if has_ml and metrics_path.exists() else {}
+    detection = read_table(con, "detection_validation") if has_table(con, "detection_validation") else None
+    evaluation = read_table(con, "model_evaluation") if has_table(con, "model_evaluation") else None
 
     overall = sigma[sigma.dimension == "overall"].iloc[0]
     total_rows, failed = int(daily["rows"].sum()), int(daily.failed_rows.sum())
@@ -113,50 +114,75 @@ def write_report(con, cfg: dict, alert: dict, run_info: dict) -> Path:
     ins = insights[["priority", "severity", "finding", "recommended_action"]]
     alert_html = ("<div class='alert'><b>Alert:</b> " + html.escape("; ".join(alert["reasons"])) + "</div>"
                   if alert["triggered"] else "")
-    model_html = ""
+    model_html = "<p class='muted'>Machine learning step skipped.</p>"
     if metrics:
-        model_html = (f"<p>Time-based split ({html.escape(metrics['split'])}). ROC AUC <b>{metrics['roc_auc']}</b>, "
-                      f"PR AUC <b>{metrics['pr_auc']}</b> vs base rate {metrics['test_failure_rate']}. "
+        model_html = (f"<p>Time-based split ({html.escape(metrics['split'])}). Selected model: "
+                      f"<b>{html.escape(metrics['selected_model'])}</b>, test F1 <b>{metrics['f1']}</b>, "
+                      f"ROC AUC <b>{metrics['roc_auc']}</b>, PR AUC <b>{metrics['pr_auc']}</b> "
+                      f"vs base rate {metrics['test_failure_rate']}. "
                       f"Top features: {html.escape(', '.join(list(metrics['feature_importance'])[:3]))}.</p>"
                       + _table(risk))
-    generated = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
-
-    page = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Data Quality Report</title>
-<style>
-:root {{ --bg:#f8fafc; --card:#fff; --text:#0f172a; --muted:#64748b; --line:#e2e8f0; }}
-@media (prefers-color-scheme: dark) {{
-  :root {{ --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --line:#334155; }}
-}}
-body {{ margin:0; background:var(--bg); color:var(--text);
-  font:15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; }}
-main {{ max-width:1100px; margin:0 auto; padding:24px 16px 48px; }}
-h1 {{ margin:0 0 4px; font-size:26px; }} h2 {{ margin:32px 0 10px; font-size:19px; }}
-.muted {{ color:var(--muted); }}
-.tiles {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-top:18px; }}
-.tile {{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }}
-.k {{ color:var(--muted); font-size:13px; }} .v {{ font-size:20px; font-weight:600; }}
-.good {{ color:#16a34a; }} .bad {{ color:#dc2626; }}
-.alert {{ margin-top:16px; padding:12px 14px; border-radius:10px; background:#fee2e2; color:#7f1d1d; }}
-img {{ width:100%; background:#fff; border-radius:10px; border:1px solid var(--line); }}
-.scroll {{ overflow-x:auto; }}
-table {{ border-collapse:collapse; width:100%; background:var(--card); font-size:14px; }}
-th, td {{ text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; }}
-th {{ color:var(--muted); font-weight:600; }}
-</style></head><body><main>
-<h1>Data Quality Monitoring Report</h1>
-<div class="muted">Generated {generated} · run {html.escape(run_info.get('run_id', '-'))} ·
-{run_info.get('files_loaded', 0)} new files ingested · synthetic dataset with injected faults</div>
-<div class="tiles">{tiles_html}</div>{alert_html}
-<h2>Findings and recommended actions</h2>{_table(ins)}
-<h2>Quality trend</h2><img alt="Daily quality score trend" src="data:image/png;base64,{charts['trend']}">
-<h2>Statistical process control</h2><img alt="p-charts by line" src="data:image/png;base64,{charts['pchart']}">
-<h2>Failures by cause</h2><img alt="Pareto chart" src="data:image/png;base64,{charts['pareto']}">
+    eval_html = ""
+    if evaluation is not None:
+        shown = evaluation.drop(columns=["n", "positives"]).astype(object).fillna("")
+        eval_html = ("<h2>Model evaluation vs ground truth</h2><p class='muted'>Every detection method scored at "
+                     "the level it works at. Detection delay = days from the fault starting to the first SPC "
+                     "signal.</p>" + _table(shown))
+    detection_html = ("<h2>Quality check accuracy per rule</h2>" + _table(detection.astype(object).fillna(""))
+                      if detection is not None else "")
+    meta = (f"run {html.escape(run_info.get('run_id', '-'))} · {run_info.get('files_loaded', 0)} new files "
+            "ingested · <b>validation mode</b>: synthetic dataset with injected faults and known ground truth · "
+            "<a href='index.html'>real-data report (Arm CI)</a>")
+    body = f"""<h2>Findings and recommended actions</h2>{_table(ins)}
+<h2>Quality trend</h2>{_img(charts['trend'], 'Daily quality score trend')}
+<h2>Statistical process control</h2>{_img(charts['pchart'], 'p-charts by line')}
+<h2>Failures by cause</h2>{_img(charts['pareto'], 'Pareto chart')}
 <h2>Sigma level and process capability</h2>{_table(sigma)}<br>{_table(cap)}
 <h2>Failure risk model</h2>{model_html}
-{'<h2>Detection accuracy vs injected faults</h2>' + _table(detection) if detection is not None else ''}
-</main></body></html>"""
+{eval_html}
+{detection_html}"""
     path = out_dir / "report.html"
-    path.write_text(page, encoding="utf-8")
+    path.write_text(render_page("Data Quality Report (validation)", "Data Quality Monitoring: Validation Mode",
+                                meta, tiles_html, alert_html, body), encoding="utf-8")
     return path
+
+
+def _img(b64: str, alt: str) -> str:
+    return f'<img alt="{html.escape(alt)}" src="data:image/png;base64,{b64}">'
+
+
+STYLE = """
+:root { --bg:#f8fafc; --card:#fff; --text:#0f172a; --muted:#64748b; --line:#e2e8f0; --link:#2563eb; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --line:#334155; --link:#93c5fd; }
+}
+body { margin:0; background:var(--bg); color:var(--text);
+  font:15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; }
+main { max-width:1100px; margin:0 auto; padding:24px 16px 48px; }
+h1 { margin:0 0 4px; font-size:26px; } h2 { margin:32px 0 10px; font-size:19px; }
+a { color:var(--link); }
+.muted { color:var(--muted); }
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-top:18px; }
+.tile { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+.k { color:var(--muted); font-size:13px; } .v { font-size:20px; font-weight:600; }
+.good { color:#16a34a; } .bad { color:#dc2626; }
+.alert { margin-top:16px; padding:12px 14px; border-radius:10px; background:#fee2e2; color:#7f1d1d; }
+img { width:100%; background:#fff; border-radius:10px; border:1px solid var(--line); }
+.scroll { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; background:var(--card); font-size:14px; }
+th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--muted); font-weight:600; }
+"""
+
+
+def render_page(title: str, heading: str, meta_html: str, tiles_html: str, alert_html: str, body: str) -> str:
+    generated = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(title)}</title>
+<style>{STYLE}</style></head><body><main>
+<h1>{html.escape(heading)}</h1>
+<div class="muted">Generated {generated} · {meta_html}</div>
+<div class="tiles">{tiles_html}</div>{alert_html}
+{body}
+</main></body></html>"""

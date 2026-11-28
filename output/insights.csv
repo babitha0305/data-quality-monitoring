@@ -7,4 +7,4 @@ priority,severity,category,finding,evidence,recommended_action
 6,medium,process capability,Measurement process is not capable: Cpk 1.00 (target 1.33).,"Cp 1.00; Cpk by line 0.98-1.00; ~3,330 PPM out of spec","Reduce measurement variation (fixture, sensor resolution) or review the spec limits with design."
 7,info,process control,"L1, L3 stayed in statistical control.",no Western Electric rule violations,The problem is local; focus investigation on the lines that signalled.
 8,info,prioritisation,"3 of 5 causes account for 87.9% of failures (missing, scale_error, duplicate).",missing 38.5%; scale_error 30.7%; duplicate 18.7%,Prioritise fixes for these causes first (80/20 rule).
-9,info,machine learning,IsolationForest flagged 11 unusual line-days; 6 of them on L2.,most common driver: scale_error,Use the anomaly list as a daily triage queue for engineers.
+9,info,machine learning,IsolationForest flagged 11 unusual line-days; 11 of them on L2.,most common driver: scale_error,Use the anomaly list as a daily triage queue for engineers.

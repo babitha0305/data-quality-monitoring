@@ -1,7 +1,7 @@
 [project]
 name = "data-quality-monitoring"
 version = "2.0.0"
-description = "Automated data quality monitoring, SPC and root cause analysis pipeline for engineering test data"
+description = "Engineering quality analytics: SPC, root cause analysis, recovery time and failure prediction on Arm CI data"
 requires-python = ">=3.11"
 readme = "README.md"
 

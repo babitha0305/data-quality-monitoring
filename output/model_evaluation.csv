@@ -1,0 +1,7 @@
+component,method,unit,n,positives,precision,recall,f1,accuracy,false_alarm_rate,detection_delay_days,roc_auc,pr_auc,lift_at_top_10pct
+quality checks,5 rule-based checks (micro average),record x check,102000,2137,1.0,1.0,1.0,1.0,0.0,,,,
+SPC p-chart,3-sigma limits + 8-point run rule,scope-day (monitoring),64,22,1.0,1.0,1.0,1.0,0.0,0,,,
+anomaly detection,IsolationForest on baseline robust z-scores,line-day,90,11,0.818,0.818,0.818,0.956,0.025,,0.985,0.896,
+risk model,naive baseline,record (unseen test days),4619,713,0.154,1.0,0.267,0.154,1.0,,0.5,0.154,1.0
+risk model,logistic regression,record (unseen test days),4619,713,0.187,0.68,0.294,0.495,0.539,,0.627,0.242,1.95
+risk model,random forest (selected),record (unseen test days),4619,713,0.158,0.968,0.272,0.199,0.942,,0.642,0.258,2.23

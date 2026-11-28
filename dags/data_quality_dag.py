@@ -1,6 +1,6 @@
 """Airflow DAG: runs the data quality pipeline daily, one task per step.
 
-ingest -> checks -> analyse (SQL + SPC) -> ml -> report (insights, alerts, HTML) -> export (CSV for Power BI)
+ingest -> checks -> analyse (SQL + SPC) -> ml -> evaluate -> report (insights, alerts, HTML) -> export
 
 Every step reads from and writes to the SQLite warehouse, so tasks can be retried on
 their own. Start locally with:  docker compose -f docker-compose.airflow.yml up
@@ -43,6 +43,11 @@ def _ml(**_):
     return step_ml(_cfg())
 
 
+def _evaluate(**_):
+    from dq.pipeline import step_evaluate
+    return step_evaluate(_cfg())
+
+
 def _report(**context):
     from dq.pipeline import step_report
     return step_report(_cfg(), {"run_id": context["run_id"]})
@@ -64,6 +69,7 @@ with DAG(
 ) as dag:
     tasks = [PythonOperator(task_id=name, python_callable=fn) for name, fn in [
         ("ingest", _ingest), ("quality_checks", _checks), ("sql_and_spc", _analyse),
-        ("ml_anomaly_and_risk", _ml), ("insights_alerts_report", _report), ("export_for_powerbi", _export)]]
+        ("ml_anomaly_and_risk", _ml), ("evaluate_models", _evaluate), ("insights_alerts_report", _report),
+        ("export_for_powerbi", _export)]]
     for upstream, downstream in zip(tasks, tasks[1:], strict=False):
         upstream >> downstream

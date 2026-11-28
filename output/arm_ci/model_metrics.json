@@ -1,0 +1,32 @@
+{
+  "split": "time-ordered: fit 1126 runs -> validation 282 -> test 470 (test from 2026-09-07)",
+  "test_failure_rate": 0.0851,
+  "selected_model": "random forest",
+  "validation_pr_auc": 0.746,
+  "precision_at_top_10pct": 0.298,
+  "lift_at_top_10pct": 3.5,
+  "threshold": 0.585,
+  "precision": 0.519,
+  "recall": 0.35,
+  "f1": 0.418,
+  "accuracy": 0.917,
+  "balanced_accuracy": 0.66,
+  "roc_auc": 0.702,
+  "pr_auc": 0.375,
+  "tp": 14,
+  "fp": 13,
+  "fn": 26,
+  "tn": 417,
+  "feature_importance": {
+    "prev_failed": 0.267,
+    "fail_rate_last_10": 0.257,
+    "workflow_group": 0.103,
+    "weekday": 0.096,
+    "hour": 0.076,
+    "event": 0.054,
+    "branch_type": 0.052,
+    "repo": 0.048,
+    "hours_since_prev": 0.045,
+    "has_history": 0.002
+  }
+}

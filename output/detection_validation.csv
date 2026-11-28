@@ -1,6 +1,8 @@
-check,injected,detected,false_positives,missed,precision,recall
-missing,822,822,0,0,1.0,1.0
-duplicate,400,400,0,0,1.0,1.0
-invalid_status,181,181,0,0,1.0,1.0
-scale_error,656,656,0,0,1.0,1.0
-outlier,78,78,0,0,1.0,1.0
+check,injected,detected,false_positives,missed,tp,fp,fn,tn,precision,recall,f1,accuracy,specificity,false_alarm_rate
+missing,822,822,0,0,822,0,0,19578,1.0,1.0,1.0,1.0,1.0,0.0
+duplicate,400,400,0,0,400,0,0,20000,1.0,1.0,1.0,1.0,1.0,0.0
+invalid_status,181,181,0,0,181,0,0,20219,1.0,1.0,1.0,1.0,1.0,0.0
+scale_error,656,656,0,0,656,0,0,19744,1.0,1.0,1.0,1.0,1.0,0.0
+outlier,78,78,0,0,78,0,0,20322,1.0,1.0,1.0,1.0,1.0,0.0
+micro average,2137,2137,0,0,2137,0,0,99863,1.0,1.0,1.0,1.0,1.0,0.0
+macro average,2137,2137,0,0,,,,,1.0,1.0,1.0,1.0,1.0,0.0

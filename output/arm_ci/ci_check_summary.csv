@@ -1,0 +1,6 @@
+check,flagged,flagged_pct,meaning
+duplicate_in_fetch,0,0.0,same run returned twice in one download (pages shift while new runs arrive)
+missing_conclusion,0,0.0,run marked completed but has no pass/fail conclusion
+unknown_conclusion,0,0.0,conclusion value not in GitHub's documented list
+stuck_run,0,0.0,run still queued / in progress long after it was created
+invalid_duration,613,30.32,"duration <= 0 or above the limit: `updated_at` changes when a run is re-run or its logs are deleted, so it is not a reliable end time"

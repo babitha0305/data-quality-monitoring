@@ -1,0 +1,15 @@
+{
+  "triggered": true,
+  "date": "week of 2026-11-23",
+  "title": "CI quality alert",
+  "metric_label": "pass rate",
+  "quality_score": 83.64,
+  "reasons": [
+    "CMSIS-NN failure rate 21% is above 20%"
+  ],
+  "top_findings": [
+    "CMSIS-NN 'Deploy static content to GitHub Pages' failed 2 time(s) this week",
+    "CMSIS-NN 'Build documentation and pack' failed 1 time(s) this week",
+    "CMSIS-NN 'CMSIS NN Float Host Regression' failed 1 time(s) this week"
+  ]
+}

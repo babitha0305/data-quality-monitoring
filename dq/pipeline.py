@@ -12,13 +12,16 @@ from pathlib import Path
 
 import pandas as pd
 
-from dq import alerts, analysis, checks, ingest, insights, ml, report, spc
+from dq import alerts, analysis, checks, evaluate, ingest, insights, ml, report, spc
 from dq.config import connect, get_logger, read_table
 
 EXPORT_TABLES = [
     "daily_quality", "quality_results", "pareto", "root_cause_segments", "event_impact", "detection_validation",
-    "spc_pchart", "sigma_level", "process_capability", "anomalies", "risk_scores", "insights", "pipeline_runs",
+    "spc_pchart", "sigma_level", "process_capability", "anomalies", "risk_scores", "risk_model_comparison",
+    "model_evaluation", "spc_evaluation", "insights", "pipeline_runs",
 ]
+COUNT_COLUMNS = {"tp", "fp", "fn", "tn", "injected", "detected", "false_positives", "missed", "n", "positives",
+                 "days", "fault_days", "detection_delay_days"}
 
 
 def _row_flags(con) -> pd.DataFrame:
@@ -34,7 +37,6 @@ def step_ingest(cfg, full_refresh=False) -> dict:
 def step_checks(cfg) -> dict:
     with connect(cfg) as con:
         flags = checks.build_row_flags(con, ingest.load_raw(con), cfg)
-        checks.validate_detection(con, flags, cfg)
         return {"rows": len(flags), "failed_rows": int(flags.any_fail.sum())}
 
 
@@ -47,6 +49,13 @@ def step_analyse(cfg) -> dict:
 def step_ml(cfg) -> dict:
     with connect(cfg) as con:
         return ml.run_ml(con, ingest.load_raw(con), _row_flags(con), read_table(con, "maintenance_events"), cfg)
+
+
+def step_evaluate(cfg) -> dict:
+    """Score every detection method against ground truth (skipped when no truth file exists)."""
+    with connect(cfg) as con:
+        table = evaluate.evaluate(con, _row_flags(con), cfg)
+        return {"evaluated": table is not None}
 
 
 def step_report(cfg, run_info: dict | None = None) -> dict:
@@ -66,7 +75,11 @@ def export_csv(cfg) -> int:
         existing = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         for t in EXPORT_TABLES:
             if t in existing:
-                read_table(con, t).to_csv(out / f"{t}.csv", index=False)
+                df = read_table(con, t)
+                # SQLite stores integer columns that contain blanks as REAL; restore the counts
+                for col in COUNT_COLUMNS & set(df.select_dtypes("float").columns):
+                    df[col] = df[col].round().astype("Int64")
+                df.to_csv(out / f"{t}.csv", index=False)
                 n += 1
     get_logger().info("export: %d CSV files for Power BI in %s", n, out)
     return n
@@ -90,6 +103,7 @@ def run(cfg, full_refresh: bool = False, skip_ml: bool = False) -> dict:
              ("analyse", lambda: step_analyse(cfg))]
     if not skip_ml:
         steps.append(("ml", lambda: step_ml(cfg)))
+    steps.append(("evaluate", lambda: step_evaluate(cfg)))
     try:
         for name, fn in steps:
             t0 = time.perf_counter()

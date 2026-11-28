@@ -1,0 +1,5 @@
+scope,days,fault_days,detection_delay_days,tp,fp,fn,tn,precision,recall,f1,accuracy,specificity,false_alarm_rate
+ALL,16,11,0,11,0,0,5,1.0,1.0,1.0,1.0,1.0,0.0
+L1,16,0,,0,0,0,16,,,,1.0,1.0,0.0
+L2,16,11,0,11,0,0,5,1.0,1.0,1.0,1.0,1.0,0.0
+L3,16,0,,0,0,0,16,,,,1.0,1.0,0.0

@@ -38,7 +38,8 @@ def evaluate(con, cfg: dict) -> dict:
 
 
 def _message(alert: dict) -> str:
-    lines = [f"Data quality alert for {alert['date']} (quality score {alert['quality_score']:.1f}%)"]
+    lines = [f"{alert.get('title', 'Data quality alert')} for {alert['date']} "
+             f"({alert.get('metric_label', 'quality score')} {alert['quality_score']:.1f}%)"]
     lines += [f"- {r}" for r in alert["reasons"]]
     if alert["top_findings"]:
         lines.append("Likely causes:")

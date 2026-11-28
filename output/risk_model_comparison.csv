@@ -1,0 +1,4 @@
+model,validation_pr_auc,precision_at_top_10pct,lift_at_top_10pct,threshold,precision,recall,f1,accuracy,balanced_accuracy,roc_auc,pr_auc,tp,fp,fn,tn,selected
+naive baseline,0.148,0.154,1.0,0.074,0.154,1.0,0.267,0.154,0.5,0.5,0.154,713,3906,0,0,0
+logistic regression,0.143,0.302,1.95,0.351,0.187,0.68,0.294,0.495,0.571,0.627,0.242,485,2106,228,1800,0
+random forest,0.171,0.345,2.23,0.248,0.158,0.968,0.272,0.199,0.513,0.642,0.258,690,3679,23,227,1
