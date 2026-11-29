@@ -32,15 +32,41 @@ def load_config(path: str | Path | None = None, overrides: dict | None = None) -
         return {k: (Path(v) if Path(v).is_absolute() else base / v) for k, v in paths.items()}
 
     cfg["paths"] = resolve(cfg["paths"])
-    if "arm_ci" in cfg:
-        cfg["arm_ci"]["paths"] = resolve(cfg["arm_ci"]["paths"])
+    if "ci" in cfg:
+        ci = cfg["ci"]
+        ci["paths"] = resolve(ci["paths"])
+        if "projects" in ci:   # derived lookups: list of repositories and repository -> group
+            ci["repos"] = [p["repo"] for p in ci["projects"]]
+            ci["repo_group"] = {p["repo"]: p.get("group", "other") for p in ci["projects"]}
     return cfg
 
 
+def project_group(cfg: dict, repo: str) -> str:
+    return cfg.get("ci", {}).get("repo_group", {}).get(repo, "other")
+
+
+def ci_groups(cfg: dict) -> list[str]:
+    """Group names in config order (the first one is the main project)."""
+    return list(cfg["ci"].get("groups", {}))
+
+
+def group_view(cfg: dict, group: str) -> dict:
+    """Config for one group: only its projects, and its own data / database / report folders."""
+    if group not in cfg["ci"].get("groups", {}):
+        raise ValueError(f"unknown CI group {group!r}; choose from {ci_groups(cfg)}")
+    view = copy.deepcopy(cfg)
+    ci = view["ci"]
+    ci["group"] = group
+    ci["title"] = ci["groups"][group]["title"]
+    ci["repos"] = [r for r in ci["repos"] if ci["repo_group"][r] == group]
+    ci["paths"] = {k: Path(str(v).replace("{group}", group)) for k, v in ci["paths"].items()}
+    return view
+
+
 def ci_view(cfg: dict) -> dict:
-    """Config view for the Arm CI pipeline: same shape as the main config, CI paths swapped in."""
+    """Config view for the CI pipeline: same shape as the main config, CI paths swapped in."""
     view = dict(cfg)
-    view["paths"] = {**cfg["paths"], **cfg["arm_ci"]["paths"]}
+    view["paths"] = {**cfg["paths"], **cfg["ci"]["paths"]}
     return view
 
 

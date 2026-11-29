@@ -51,20 +51,29 @@ alerts:
   # Optional: set DQ_WEBHOOK_URL (Teams / Slack incoming webhook) as an environment variable to send alerts.
 
 # ---------------------------------------------------------------------------------------------
-# Real data: CI (continuous integration) runs from Arm's open-source repositories on GitHub.
+# Real data: public CI (continuous integration) runs from open-source projects on GitHub.
 # `python -m dq ci-fetch` downloads them, `python -m dq ci-run` analyses them.
+# Any public repository with GitHub Actions can be added below.
 # Only engineering fields are kept - usernames, names and emails are dropped at download.
-arm_ci:
-  repos:
-    - ARM-software/CMSIS-DSP         # signal processing library for Arm Cortex processors
-    - ARM-software/CMSIS-NN          # neural network kernels for Arm Cortex-M
-    - ARM-software/CMSIS_6           # core software interface for Arm Cortex-M
-    - ARM-software/abi-aa            # Arm architecture ABI specifications
-  max_pages: 10                      # 100 runs per page; set GITHUB_TOKEN to raise the API rate limit
-  paths:
-    landing_dir: data/arm_ci/landing
-    database: output/arm_ci/ci_quality.db
-    output_dir: output/arm_ci
+ci:
+  since: "2026-01-01"                # analyse runs created from this date
+  max_pages: 10                      # 100 runs per page per project; set GITHUB_TOKEN for a higher rate limit
+  # Each group is a separate analysis with its own data, database and report.
+  # The first group is the main project; `python -m dq ci-run` runs every group in this order.
+  groups:
+    case-study:
+      title: "Case study: CMSIS and ABI repositories"
+      report: case-study.html        # file name when published on GitHub Pages
+  projects:
+    - {repo: ARM-software/CMSIS-DSP, group: case-study, about: signal processing library for Cortex processors}
+    - {repo: ARM-software/CMSIS-NN, group: case-study, about: neural network kernels for Cortex-M}
+    - {repo: ARM-software/CMSIS_6, group: case-study, about: core software interface for Cortex-M}
+    - {repo: ARM-software/abi-aa, group: case-study, about: architecture ABI specifications}
+  paths:                             # {group} is replaced by the group name
+    landing_dir: data/ci/{group}/landing
+    jobs_dir: data/ci/{group}/jobs   # step-level results of failed runs (python -m dq ci-fetch-jobs)
+    database: output/ci/{group}/ci_quality.db
+    output_dir: output/ci/{group}
   checks:
     max_duration_min: 1440           # a run longer than 24 h is treated as an invalid timing
     stuck_after_hours: 24            # a run still queued / in progress after 24 h is stuck

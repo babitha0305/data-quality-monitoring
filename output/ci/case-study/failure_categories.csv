@@ -1,0 +1,6 @@
+scope,failure_category,failed_runs,share_pct
+ALL,test,10,83.3
+ALL,deploy / publish,2,16.7
+ARM-software/CMSIS-DSP,test,8,100.0
+ARM-software/CMSIS-NN,deploy / publish,2,50.0
+ARM-software/CMSIS-NN,test,2,50.0

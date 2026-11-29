@@ -1,4 +1,4 @@
-"""Real-data pipeline: quality analytics on CI runs from Arm's open-source GitHub repositories."""
+"""Real-data pipeline: quality analytics on public CI runs from open-source GitHub projects."""
 
 FAIL = ("failure", "timed_out", "startup_failure")      # the run's tests or build broke
 PASS = ("success",)

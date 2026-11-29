@@ -1,0 +1,214 @@
+run_id,repo,workflow,event,branch_type,created_at,week_start,failure_category,failed_job,failed_step,runner_os,has_job_data,has_step_detail
+21250437820,ARM-software/CMSIS-NN,TFL Microspeech Example on Arm Virtual Hardware,workflow_run,default,2026-01-22T13:33:50Z,2026-01-19,not fetched yet,,,,0,0
+21251341716,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-01-22T14:02:22Z,2026-01-19,not fetched yet,,,,0,0
+21666390571,ARM-software/CMSIS-DSP,Build documentation and pack,push,default,2026-02-04T09:41:25Z,2026-02-02,not fetched yet,,,,0,0
+21810694855,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-02-09T02:52:10Z,2026-02-09,not fetched yet,,,,0,0
+21896003853,ARM-software/CMSIS_6,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-02-11T07:11:52Z,2026-02-09,not fetched yet,,,,0,0
+21973811298,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-02-13T03:43:53Z,2026-02-09,not fetched yet,,,,0,0
+22007188787,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-02-14T00:09:12Z,2026-02-09,not fetched yet,,,,0,0
+22008952077,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-02-14T01:51:02Z,2026-02-09,not fetched yet,,,,0,0
+22011076727,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-02-14T04:22:27Z,2026-02-09,not fetched yet,,,,0,0
+22011353288,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-02-14T04:42:26Z,2026-02-09,not fetched yet,,,,0,0
+22049724890,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-02-16T04:05:42Z,2026-02-16,not fetched yet,,,,0,0
+22164383598,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-02-19T01:08:55Z,2026-02-16,not fetched yet,,,,0,0
+22167027239,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-02-19T03:13:21Z,2026-02-16,not fetched yet,,,,0,0
+22173543343,ARM-software/CMSIS_6,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-02-19T08:06:06Z,2026-02-16,not fetched yet,,,,0,0
+22285937082,ARM-software/CMSIS_6,Build documentation and pack,pull_request,pull_request,2026-02-22T21:41:54Z,2026-02-16,not fetched yet,,,,0,0
+22441528657,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-02-26T12:12:01Z,2026-02-23,not fetched yet,,,,0,0
+22620014166,ARM-software/abi-aa,CI,pull_request,default,2026-03-03T11:01:30Z,2026-03-02,not fetched yet,,,,0,0
+22658836912,ARM-software/CMSIS_6,Publish CoreValidation Results,workflow_run,default,2026-03-04T07:05:22Z,2026-03-02,not fetched yet,,,,0,0
+22658843556,ARM-software/CMSIS_6,Publish CoreValidation Results,workflow_run,default,2026-03-04T07:05:36Z,2026-03-02,not fetched yet,,,,0,0
+22757876169,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-03-06T09:42:10Z,2026-03-02,not fetched yet,,,,0,0
+22763385309,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-03-06T12:26:10Z,2026-03-02,not fetched yet,,,,0,0
+22793062234,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-03-07T05:37:19Z,2026-03-02,not fetched yet,,,,0,0
+22793141847,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-03-07T05:42:49Z,2026-03-02,not fetched yet,,,,0,0
+22793691781,ARM-software/CMSIS_6,.github/workflows/core.yml,pull_request,pull_request,2026-03-07T06:18:44Z,2026-03-02,not fetched yet,,,,0,0
+22793817654,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-03-07T06:27:06Z,2026-03-02,not fetched yet,,,,0,0
+22793914560,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-03-07T06:33:34Z,2026-03-02,not fetched yet,,,,0,0
+22794323723,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-03-07T07:01:15Z,2026-03-02,not fetched yet,,,,0,0
+22800948064,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-03-07T14:36:26Z,2026-03-02,not fetched yet,,,,0,0
+22815183327,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-03-08T05:59:38Z,2026-03-02,not fetched yet,,,,0,0
+22858463472,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-03-09T14:32:23Z,2026-03-09,not fetched yet,,,,0,0
+22977720475,ARM-software/CMSIS-DSP,CPP Tests,pull_request,pull_request,2026-03-11T22:36:08Z,2026-03-09,not fetched yet,,,,0,0
+22985394795,ARM-software/CMSIS-DSP,CPP Tests,pull_request,pull_request,2026-03-12T03:34:45Z,2026-03-09,not fetched yet,,,,0,0
+23014080557,ARM-software/CMSIS-DSP,CPP Tests,pull_request,pull_request,2026-03-12T17:03:54Z,2026-03-09,not fetched yet,,,,0,0
+23193847603,ARM-software/CMSIS-DSP,CPP Tests,push,default,2026-03-17T12:19:46Z,2026-03-16,not fetched yet,,,,0,0
+23233834564,ARM-software/CMSIS-DSP,CPP Tests,push,default,2026-03-18T07:29:34Z,2026-03-16,not fetched yet,,,,0,0
+23234401824,ARM-software/CMSIS-DSP,CPP Tests,push,other,2026-03-18T07:47:58Z,2026-03-16,not fetched yet,,,,0,0
+23444218385,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-03-23T15:04:25Z,2026-03-23,not fetched yet,,,,0,0
+23538968430,ARM-software/abi-aa,CI,pull_request,pull_request,2026-03-25T11:35:32Z,2026-03-23,not fetched yet,,,,0,0
+23653013939,ARM-software/CMSIS-DSP,CPP Tests,pull_request,pull_request,2026-03-27T15:07:21Z,2026-03-23,not fetched yet,,,,0,0
+23653383292,ARM-software/CMSIS-DSP,CPP Tests,pull_request,pull_request,2026-03-27T15:15:25Z,2026-03-23,not fetched yet,,,,0,0
+23653610635,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-03-27T15:20:20Z,2026-03-23,not fetched yet,,,,0,0
+23656474397,ARM-software/CMSIS-DSP,CPP Tests,pull_request,pull_request,2026-03-27T16:25:12Z,2026-03-23,not fetched yet,,,,0,0
+23716983850,ARM-software/CMSIS_6,Publish CoreValidation Results,workflow_run,default,2026-03-29T19:18:21Z,2026-03-23,not fetched yet,,,,0,0
+23783547346,ARM-software/CMSIS_6,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-03-31T06:22:46Z,2026-03-30,not fetched yet,,,,0,0
+23783766236,ARM-software/CMSIS_6,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-03-31T06:30:02Z,2026-03-30,not fetched yet,,,,0,0
+23783810620,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-03-31T06:31:28Z,2026-03-30,not fetched yet,,,,0,0
+23783822024,ARM-software/CMSIS_6,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-03-31T06:31:51Z,2026-03-30,not fetched yet,,,,0,0
+24134631348,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-04-08T12:11:20Z,2026-04-06,not fetched yet,,,,0,0
+24192113184,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-04-09T13:13:27Z,2026-04-06,not fetched yet,,,,0,0
+24320567848,ARM-software/CMSIS_6,Publish CoreValidation Results,workflow_run,default,2026-04-13T00:46:47Z,2026-04-13,not fetched yet,,,,0,0
+24656599115,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-04-20T08:33:15Z,2026-04-20,not fetched yet,,,,0,0
+24751351121,ARM-software/CMSIS_6,pip in /CMSIS/CoreValidation/Project for lxml - Update #1332321303,dynamic,default,2026-04-21T23:14:37Z,2026-04-20,not fetched yet,,,,0,0
+25316399120,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-05-04T11:28:13Z,2026-05-04,not fetched yet,,,,0,0
+25368845778,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-05-05T09:36:39Z,2026-05-04,not fetched yet,,,,0,0
+26213139759,ARM-software/CMSIS-DSP,Neon tests,push,default,2026-05-21T07:54:38Z,2026-05-18,not fetched yet,,,,0,0
+26213139767,ARM-software/CMSIS-DSP,C Tests,push,default,2026-05-21T07:54:39Z,2026-05-18,not fetched yet,,,,0,0
+26215396976,ARM-software/CMSIS-DSP,Neon tests,push,default,2026-05-21T08:42:58Z,2026-05-18,not fetched yet,,,,0,0
+26225063438,ARM-software/CMSIS_6,Copilot code review,dynamic,other,2026-05-21T12:10:21Z,2026-05-18,not fetched yet,,,,0,0
+26440626872,ARM-software/CMSIS-DSP,C Tests,push,default,2026-05-26T08:14:24Z,2026-05-25,not fetched yet,,,,0,0
+26442477017,ARM-software/CMSIS-DSP,C Tests,push,default,2026-05-26T08:54:29Z,2026-05-25,not fetched yet,,,,0,0
+26443992134,ARM-software/CMSIS-DSP,C Tests,push,default,2026-05-26T09:26:22Z,2026-05-25,not fetched yet,,,,0,0
+26493472582,ARM-software/CMSIS-DSP,C Tests,push,default,2026-05-27T05:51:40Z,2026-05-25,not fetched yet,,,,0,0
+26523099652,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-05-27T16:05:25Z,2026-05-25,not fetched yet,,,,0,0
+26738714538,ARM-software/CMSIS-DSP,C Tests,push,default,2026-06-01T06:21:55Z,2026-06-01,not fetched yet,,,,0,0
+26747828415,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-06-01T09:53:48Z,2026-06-01,not fetched yet,,,,0,0
+26751802184,ARM-software/CMSIS-DSP,Neon tests,push,default,2026-06-01T11:21:43Z,2026-06-01,not fetched yet,,,,0,0
+26751802248,ARM-software/CMSIS-DSP,C Tests,push,default,2026-06-01T11:21:43Z,2026-06-01,not fetched yet,,,,0,0
+27120923145,ARM-software/CMSIS-DSP,Neon tests,push,default,2026-06-08T06:51:09Z,2026-06-08,not fetched yet,,,,0,0
+27406172814,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-06-12T09:08:13Z,2026-06-08,not fetched yet,,,,0,0
+27406372717,ARM-software/CMSIS-NN,Check clang-format,pull_request,pull_request,2026-06-12T09:12:18Z,2026-06-08,not fetched yet,,,,0,0
+27552625184,ARM-software/CMSIS-NN,CMSIS NN Library Variant Matrix,pull_request,pull_request,2026-06-15T14:16:44Z,2026-06-15,not fetched yet,,,,0,0
+27552625410,ARM-software/CMSIS-NN,Check clang-format,pull_request,pull_request,2026-06-15T14:16:44Z,2026-06-15,not fetched yet,,,,0,0
+27552625557,ARM-software/CMSIS-NN,CMSIS NN Integer CM55 FVP Regression,pull_request,pull_request,2026-06-15T14:16:44Z,2026-06-15,not fetched yet,,,,0,0
+27562846101,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-06-15T17:04:47Z,2026-06-15,not fetched yet,,,,0,0
+27690192807,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-06-17T12:50:24Z,2026-06-15,not fetched yet,,,,0,0
+27990388263,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-06-22T23:12:42Z,2026-06-22,not fetched yet,,,,0,0
+28175044203,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-06-25T13:51:03Z,2026-06-22,not fetched yet,,,,0,0
+28408839625,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-06-29T23:12:55Z,2026-06-29,not fetched yet,,,,0,0
+29025694048,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-07-09T14:31:05Z,2026-07-06,not fetched yet,,,,0,0
+29025932800,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-07-09T14:34:33Z,2026-07-06,not fetched yet,,,,0,0
+29026066968,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-07-09T14:36:26Z,2026-07-06,not fetched yet,,,,0,0
+29026147914,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-07-09T14:37:40Z,2026-07-06,not fetched yet,,,,0,0
+29026757206,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-07-09T14:46:33Z,2026-07-06,not fetched yet,,,,0,0
+29197076092,ARM-software/CMSIS-NN,Check clang-format,pull_request,pull_request,2026-07-12T14:52:05Z,2026-07-06,not fetched yet,,,,0,0
+29254544835,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-07-13T13:38:20Z,2026-07-13,not fetched yet,,,,0,0
+29254740356,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-07-13T13:41:14Z,2026-07-13,not fetched yet,,,,0,0
+29340134187,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-07-14T14:16:49Z,2026-07-13,not fetched yet,,,,0,0
+29397222965,ARM-software/CMSIS-DSP,C Tests,push,default,2026-07-15T07:24:05Z,2026-07-13,not fetched yet,,,,0,0
+29403770856,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-07-15T09:14:39Z,2026-07-13,not fetched yet,,,,0,0
+29786498520,ARM-software/CMSIS_6,Core Checks,pull_request,pull_request,2026-07-20T23:12:58Z,2026-07-20,not fetched yet,,,,0,0
+30077991354,ARM-software/CMSIS-DSP,Neon tests,push,default,2026-07-24T08:10:26Z,2026-07-20,not fetched yet,,,,0,0
+30232041196,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-07-27T02:22:58Z,2026-07-27,not fetched yet,,,,0,0
+30241349112,ARM-software/CMSIS-DSP,Neon tests,push,default,2026-07-27T06:00:15Z,2026-07-27,not fetched yet,,,,0,0
+30251952756,ARM-software/CMSIS_6,CoreValidation,push,default,2026-07-27T08:58:17Z,2026-07-27,not fetched yet,,,,0,0
+30271024641,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-07-27T13:35:52Z,2026-07-27,not fetched yet,,,,0,0
+30531207046,ARM-software/CMSIS_6,Core Checks,pull_request,default,2026-07-30T09:34:07Z,2026-07-27,not fetched yet,,,,0,0
+30531207273,ARM-software/CMSIS_6,CoreValidation,pull_request,default,2026-07-30T09:34:07Z,2026-07-27,not fetched yet,,,,0,0
+30536479410,ARM-software/CMSIS_6,Core Checks,pull_request,default,2026-07-30T10:54:19Z,2026-07-27,not fetched yet,,,,0,0
+30538696864,ARM-software/CMSIS_6,Core Checks,pull_request,default,2026-07-30T11:28:39Z,2026-07-27,not fetched yet,,,,0,0
+31496783588,ARM-software/CMSIS-DSP,CPP Tests,pull_request,pull_request,2026-08-11T13:33:24Z,2026-08-10,not fetched yet,,,,0,0
+31672650051,ARM-software/CMSIS-DSP,CPP Tests,pull_request,pull_request,2026-08-13T06:06:39Z,2026-08-10,not fetched yet,,,,0,0
+31675664385,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-08-13T06:55:09Z,2026-08-10,not fetched yet,,,,0,0
+31782759381,ARM-software/CMSIS-DSP,CPP Tests,pull_request,pull_request,2026-08-14T08:09:27Z,2026-08-10,not fetched yet,,,,0,0
+31998767202,ARM-software/CMSIS-NN,CMSIS NN Float CM55 FVP Regression,pull_request,default,2026-08-17T05:41:10Z,2026-08-17,not fetched yet,,,,0,0
+31998767206,ARM-software/CMSIS-NN,CMSIS NN Integer CM55 FVP Regression,pull_request,default,2026-08-17T05:41:10Z,2026-08-17,not fetched yet,,,,0,0
+32041571362,ARM-software/abi-aa,CI,pull_request,pull_request,2026-08-17T15:12:02Z,2026-08-17,not fetched yet,,,,0,0
+32220298853,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-08-19T05:40:20Z,2026-08-17,not fetched yet,,,,0,0
+32592028154,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-08-22T18:52:23Z,2026-08-17,not fetched yet,,,,0,0
+32592028155,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-08-22T18:52:23Z,2026-08-17,not fetched yet,,,,0,0
+32592028156,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-08-22T18:52:23Z,2026-08-17,not fetched yet,,,,0,0
+32592028177,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-08-22T18:52:23Z,2026-08-17,not fetched yet,,,,0,0
+32592087241,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-08-22T18:53:35Z,2026-08-17,not fetched yet,,,,0,0
+32592087248,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-08-22T18:53:35Z,2026-08-17,not fetched yet,,,,0,0
+32592087256,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-08-22T18:53:35Z,2026-08-17,not fetched yet,,,,0,0
+32592087311,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-08-22T18:53:35Z,2026-08-17,not fetched yet,,,,0,0
+32592141319,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-08-22T18:54:41Z,2026-08-17,not fetched yet,,,,0,0
+32592141320,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-08-22T18:54:41Z,2026-08-17,not fetched yet,,,,0,0
+32592141395,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-08-22T18:54:41Z,2026-08-17,not fetched yet,,,,0,0
+32592141403,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-08-22T18:54:41Z,2026-08-17,not fetched yet,,,,0,0
+32592172854,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-08-22T18:55:20Z,2026-08-17,not fetched yet,,,,0,0
+32592172889,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-08-22T18:55:20Z,2026-08-17,not fetched yet,,,,0,0
+32592172893,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-08-22T18:55:20Z,2026-08-17,not fetched yet,,,,0,0
+32592172997,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-08-22T18:55:20Z,2026-08-17,not fetched yet,,,,0,0
+32596222571,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-08-22T20:16:54Z,2026-08-17,not fetched yet,,,,0,0
+32596222578,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-08-22T20:16:54Z,2026-08-17,not fetched yet,,,,0,0
+32596222590,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-08-22T20:16:54Z,2026-08-17,not fetched yet,,,,0,0
+32596222594,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-08-22T20:16:54Z,2026-08-17,not fetched yet,,,,0,0
+32596223506,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-08-22T20:16:55Z,2026-08-17,not fetched yet,,,,0,0
+32596223516,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-08-22T20:16:55Z,2026-08-17,not fetched yet,,,,0,0
+32596223524,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-08-22T20:16:55Z,2026-08-17,not fetched yet,,,,0,0
+32596223542,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-08-22T20:16:55Z,2026-08-17,not fetched yet,,,,0,0
+32596848416,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-08-22T20:30:01Z,2026-08-17,not fetched yet,,,,0,0
+32596848437,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-08-22T20:30:01Z,2026-08-17,not fetched yet,,,,0,0
+32596848459,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-08-22T20:30:01Z,2026-08-17,not fetched yet,,,,0,0
+32596848517,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-08-22T20:30:01Z,2026-08-17,not fetched yet,,,,0,0
+32596850272,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-08-22T20:30:03Z,2026-08-17,not fetched yet,,,,0,0
+32596850314,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-08-22T20:30:03Z,2026-08-17,not fetched yet,,,,0,0
+32596850317,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-08-22T20:30:03Z,2026-08-17,not fetched yet,,,,0,0
+32596850334,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-08-22T20:30:03Z,2026-08-17,not fetched yet,,,,0,0
+32598707768,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-08-22T21:08:13Z,2026-08-17,not fetched yet,,,,0,0
+32598707771,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-08-22T21:08:13Z,2026-08-17,not fetched yet,,,,0,0
+32598707774,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-08-22T21:08:13Z,2026-08-17,not fetched yet,,,,0,0
+32598707794,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-08-22T21:08:13Z,2026-08-17,not fetched yet,,,,0,0
+32598860884,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-08-22T21:11:19Z,2026-08-17,not fetched yet,,,,0,0
+32598860894,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-08-22T21:11:19Z,2026-08-17,not fetched yet,,,,0,0
+32598860898,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-08-22T21:11:19Z,2026-08-17,not fetched yet,,,,0,0
+32598860900,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-08-22T21:11:19Z,2026-08-17,not fetched yet,,,,0,0
+32598938135,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-08-22T21:12:51Z,2026-08-17,not fetched yet,,,,0,0
+32598938142,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-08-22T21:12:51Z,2026-08-17,not fetched yet,,,,0,0
+32598938147,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-08-22T21:12:51Z,2026-08-17,not fetched yet,,,,0,0
+32598938156,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-08-22T21:12:51Z,2026-08-17,not fetched yet,,,,0,0
+32599273114,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-08-22T21:19:49Z,2026-08-17,not fetched yet,,,,0,0
+32599273123,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-08-22T21:19:49Z,2026-08-17,not fetched yet,,,,0,0
+32599273125,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-08-22T21:19:49Z,2026-08-17,not fetched yet,,,,0,0
+32599273132,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-08-22T21:19:49Z,2026-08-17,not fetched yet,,,,0,0
+32600130581,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-08-22T21:37:33Z,2026-08-17,not fetched yet,,,,0,0
+32600130597,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-08-22T21:37:33Z,2026-08-17,not fetched yet,,,,0,0
+32600130620,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-08-22T21:37:33Z,2026-08-17,not fetched yet,,,,0,0
+32600130716,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-08-22T21:37:33Z,2026-08-17,not fetched yet,,,,0,0
+32600834078,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-08-22T21:52:19Z,2026-08-17,not fetched yet,,,,0,0
+32600834087,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-08-22T21:52:19Z,2026-08-17,not fetched yet,,,,0,0
+32600834102,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-08-22T21:52:19Z,2026-08-17,not fetched yet,,,,0,0
+32600834117,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-08-22T21:52:19Z,2026-08-17,not fetched yet,,,,0,0
+32600835254,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-08-22T21:52:20Z,2026-08-17,not fetched yet,,,,0,0
+32600835260,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-08-22T21:52:20Z,2026-08-17,not fetched yet,,,,0,0
+32600835272,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-08-22T21:52:21Z,2026-08-17,not fetched yet,,,,0,0
+32600835275,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-08-22T21:52:21Z,2026-08-17,not fetched yet,,,,0,0
+32673609379,ARM-software/CMSIS-NN,Check clang-format,pull_request,pull_request,2026-08-23T23:26:26Z,2026-08-17,not fetched yet,,,,0,0
+33487561958,ARM-software/CMSIS_6,Publish CoreValidation Results,workflow_run,default,2026-09-01T08:32:31Z,2026-08-31,not fetched yet,,,,0,0
+33519039929,ARM-software/CMSIS_6,Build documentation and pack,pull_request,pull_request,2026-09-01T14:22:01Z,2026-08-31,not fetched yet,,,,0,0
+33520517388,ARM-software/CMSIS_6,Publish CoreValidation Results,workflow_run,default,2026-09-01T14:36:16Z,2026-08-31,not fetched yet,,,,0,0
+33614847199,ARM-software/CMSIS_6,Publish CoreValidation Results,workflow_run,default,2026-09-02T09:34:25Z,2026-08-31,not fetched yet,,,,0,0
+33797678429,ARM-software/CMSIS_6,Publish CoreValidation Results,workflow_run,default,2026-09-03T19:39:03Z,2026-08-31,not fetched yet,,,,0,0
+34151943876,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-09-07T18:30:59Z,2026-09-07,not fetched yet,,,,0,0
+34151943923,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-09-07T18:30:59Z,2026-09-07,not fetched yet,,,,0,0
+34151943942,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-09-07T18:31:00Z,2026-09-07,no jobs started,,,,1,0
+34151944024,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-09-07T18:31:00Z,2026-09-07,no jobs started,,,,1,0
+34204918269,ARM-software/CMSIS-DSP,CPP Tests,push,default,2026-09-08T08:31:01Z,2026-09-07,step details removed (retention),"CI_cpp_test_run (AC6, M55, F32_DT)",,ubuntu,1,0
+34218194920,ARM-software/abi-aa,CI,pull_request,default,2026-09-08T10:58:02Z,2026-09-07,step details removed (retention),build,,ubuntu,1,0
+34463238499,ARM-software/CMSIS_6,Build documentation and pack,pull_request,pull_request,2026-09-10T09:54:44Z,2026-09-07,no jobs started,,,,1,0
+34541076656,ARM-software/CMSIS-NN,CMSIS NN Float Host Regression,pull_request,pull_request,2026-09-10T23:12:15Z,2026-09-07,no jobs started,,,,1,0
+34541076657,ARM-software/CMSIS-NN,Build documentation and pack,pull_request,pull_request,2026-09-10T23:12:15Z,2026-09-07,no jobs started,,,,1,0
+34541076735,ARM-software/CMSIS-NN,CMSIS NN Float CM55 FVP Regression,pull_request,pull_request,2026-09-10T23:12:15Z,2026-09-07,no jobs started,,,,1,0
+34541076817,ARM-software/CMSIS-NN,CMSIS NN Library Variant Matrix,pull_request,pull_request,2026-09-10T23:12:15Z,2026-09-07,no jobs started,,,,1,0
+34541076856,ARM-software/CMSIS-NN,Check clang-format,pull_request,pull_request,2026-09-10T23:12:15Z,2026-09-07,no jobs started,,,,1,0
+34541076863,ARM-software/CMSIS-NN,CMSIS NN Integer CM55 FVP Regression,pull_request,pull_request,2026-09-10T23:12:16Z,2026-09-07,no jobs started,,,,1,0
+34541077024,ARM-software/CMSIS-NN,Verify that PDSC file is up to date,pull_request,pull_request,2026-09-10T23:12:16Z,2026-09-07,no jobs started,,,,1,0
+34845713574,ARM-software/abi-aa,CI,pull_request,pull_request,2026-09-14T12:51:15Z,2026-09-14,step details removed (retention),build,,ubuntu,1,0
+35717477146,ARM-software/abi-aa,CI,pull_request,pull_request,2026-09-22T10:42:41Z,2026-09-21,step details removed (retention),build,,ubuntu,1,0
+35867411225,ARM-software/abi-aa,CI,pull_request,pull_request,2026-09-23T13:29:22Z,2026-09-21,step details removed (retention),build,,ubuntu,1,0
+36182724003,ARM-software/CMSIS-DSP,Python Wrapper Windows,pull_request,pull_request,2026-09-25T19:56:34Z,2026-09-21,no jobs started,,,,1,0
+36182724091,ARM-software/CMSIS-DSP,C Tests,pull_request,pull_request,2026-09-25T19:56:34Z,2026-09-21,no jobs started,,,,1,0
+36182724169,ARM-software/CMSIS-DSP,Build documentation and pack,pull_request,pull_request,2026-09-25T19:56:34Z,2026-09-21,no jobs started,,,,1,0
+36182724210,ARM-software/CMSIS-DSP,Neon tests,pull_request,pull_request,2026-09-25T19:56:34Z,2026-09-21,no jobs started,,,,1,0
+40648162437,ARM-software/CMSIS-DSP,CPP Tests,push,default,2026-10-28T07:08:27Z,2026-10-26,test,"CI_cpp_test_run (AC6, M0, F32_DT)",Execute,ubuntu,1,1
+40687225442,ARM-software/CMSIS-NN,CMSIS NN Float CM55 FVP Regression,pull_request,pull_request,2026-10-28T12:22:10Z,2026-10-26,test,FVP AC6@6.24.0,Run float CMSIS/FVP regression,ubuntu,1,1
+40704038099,ARM-software/CMSIS-NN,Check clang-format,pull_request,pull_request,2026-10-28T14:14:47Z,2026-10-26,test,Check clang-format,Check changed source files,ubuntu,1,1
+44048345712,ARM-software/CMSIS-DSP,CPP Tests,push,other,2026-11-17T08:37:34Z,2026-11-16,test,"CI_cpp_test_run (AC6, M55, F32_DT)",Execute,ubuntu,1,1
+44049641276,ARM-software/CMSIS-DSP,CPP Tests,push,other,2026-11-17T08:46:45Z,2026-11-16,test,"CI_cpp_test_run (AC6, M55, F32_DT)",Execute,ubuntu,1,1
+44053622488,ARM-software/CMSIS-DSP,CPP Tests,push,default,2026-11-17T09:13:41Z,2026-11-16,test,"CI_cpp_test_run (AC6, M0, COMPLEX_Q31_DT)",Execute,ubuntu,1,1
+44054707241,ARM-software/CMSIS-DSP,CPP Tests,push,default,2026-11-17T09:20:39Z,2026-11-16,test,"CI_cpp_test_run (AC6, M0, F32_DT)",Execute,ubuntu,1,1
+44060794123,ARM-software/CMSIS-DSP,CPP Tests,push,default,2026-11-17T10:00:36Z,2026-11-16,test,"CI_cpp_test_run (CLANG, M0, F64_DT)",Execute,ubuntu,1,1
+44262699517,ARM-software/CMSIS-DSP,CPP Tests,push,default,2026-11-18T07:55:43Z,2026-11-16,test,"CI_cpp_test_run (AC6, M0, COMPLEX_F16_DT)",Execute,ubuntu,1,1
+44476473378,ARM-software/CMSIS-DSP,CPP Tests,push,default,2026-11-19T07:01:45Z,2026-11-16,test,"CI_cpp_test_run (AC6, M4, COMPLEX_Q15_DT)",Execute,ubuntu,1,1
+45090187478,ARM-software/CMSIS-NN,CMSIS NN Integer CM55 FVP Regression,pull_request,pull_request,2026-11-23T00:40:50Z,2026-11-23,no jobs started,,,,1,0
+45090187510,ARM-software/CMSIS-NN,CMSIS NN Float CM55 FVP Regression,pull_request,pull_request,2026-11-23T00:40:50Z,2026-11-23,no jobs started,,,,1,0
+45090187539,ARM-software/CMSIS-NN,Verify that PDSC file is up to date,pull_request,pull_request,2026-11-23T00:40:50Z,2026-11-23,no jobs started,,,,1,0
+45090187541,ARM-software/CMSIS-NN,CMSIS NN Library Variant Matrix,pull_request,pull_request,2026-11-23T00:40:50Z,2026-11-23,no jobs started,,,,1,0
+45090187566,ARM-software/CMSIS-NN,Build documentation and pack,pull_request,pull_request,2026-11-23T00:40:50Z,2026-11-23,no jobs started,,,,1,0
+45090187583,ARM-software/CMSIS-NN,CMSIS NN Float Host Regression,pull_request,pull_request,2026-11-23T00:40:50Z,2026-11-23,no jobs started,,,,1,0
+45090187584,ARM-software/CMSIS-NN,Check clang-format,pull_request,pull_request,2026-11-23T00:40:50Z,2026-11-23,no jobs started,,,,1,0
+45641940996,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-11-25T15:09:22Z,2026-11-23,deploy / publish,deploy,Deploy to GitHub Pages,ubuntu,1,1
+45805786251,ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,workflow_dispatch,other,2026-11-26T10:55:20Z,2026-11-23,deploy / publish,deploy,Deploy to GitHub Pages,ubuntu,1,1

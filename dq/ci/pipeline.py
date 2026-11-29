@@ -1,7 +1,7 @@
-"""Arm CI pipeline: fetch -> ingest -> checks -> SQL -> SPC + recovery -> ML -> insights, alerts, report.
+"""CI pipeline: fetch -> ingest -> checks -> SQL -> SPC + recovery -> ML -> insights, alerts, report.
 
-Steps read from and write to output/arm_ci/ci_quality.db, so they also run as separate
-Airflow tasks (dags/arm_ci_dag.py).
+Steps read from and write to output/ci/ci_quality.db, so they also run as separate
+Airflow tasks (dags/ci_dag.py).
 """
 from __future__ import annotations
 
@@ -15,24 +15,40 @@ import pandas as pd
 from dq import alerts
 from dq.analysis import SQL_DIR, run_sql
 from dq.ci import analysis, checks, fetch, model, report
-from dq.config import ci_view, connect, get_logger, read_table
+from dq.config import ci_view, connect, get_logger, has_table, read_table
 from dq.ingest import ingest
 
-CI_SQL_DIR = SQL_DIR / "arm_ci"
+CI_SQL_DIR = SQL_DIR / "ci"
 EXPORT_TABLES = ["ci_runs", "weekly_quality", "workflow_pareto", "root_cause_lift", "flaky_workflows",
-                 "recovery_incidents", "ci_spc_pchart", "ci_repo_summary", "ci_check_summary", "ci_model_comparison",
-                 "ci_risk_scores", "insights", "pipeline_runs"]
+                 "recovery_incidents", "failure_causes", "failure_categories", "failing_steps", "ci_spc_pchart",
+                 "ci_repo_summary", "ci_check_summary", "ci_model_comparison", "ci_risk_scores",
+                 "insights", "pipeline_runs"]
 
 
 def step_fetch(cfg) -> dict:
-    return fetch.fetch_all(cfg["arm_ci"])
+    return fetch.fetch_all(cfg["ci"])
+
+
+def step_fetch_jobs(cfg) -> dict:
+    return fetch.fetch_jobs(cfg["ci"])
 
 
 def step_ingest(cfg, full_refresh=False) -> dict:
     v = ci_view(cfg)
     with connect(v) as con:
-        return ingest(con, v, full_refresh, table="raw_ci_runs", validator=checks.validate_ci,
-                      load_reference=False, hint="python -m dq ci-fetch")
+        stats = ingest(con, v, full_refresh, table="raw_ci_runs", validator=checks.validate_ci,
+                       load_reference=False, hint="python -m dq ci-fetch")
+        # step-level results are optional (they need many API calls); an empty table keeps the SQL working
+        jobs_dir = Path(v["paths"]["jobs_dir"])
+        if full_refresh:
+            con.execute("DROP TABLE IF EXISTS raw_ci_jobs")
+        if any(jobs_dir.glob("*.csv")):
+            jv = {**v, "paths": {**v["paths"], "landing_dir": jobs_dir}}
+            stats["jobs"] = ingest(con, jv, False, table="raw_ci_jobs", validator=checks.validate_jobs,
+                                   load_reference=False)
+        if not has_table(con, "raw_ci_jobs"):
+            pd.DataFrame(columns=fetch.JOB_COLUMNS + ["source_file"]).to_sql("raw_ci_jobs", con, index=False)
+        return stats
 
 
 def step_checks(cfg) -> dict:
@@ -46,7 +62,7 @@ def step_checks(cfg) -> dict:
 def step_analyse(cfg) -> dict:
     v = ci_view(cfg)
     with connect(v) as con:
-        run_sql(con, v, CI_SQL_DIR, {"min_runs": v["arm_ci"]["root_cause"]["min_runs"]})
+        run_sql(con, v, CI_SQL_DIR, {"min_runs": v["ci"]["root_cause"]["min_runs"]})
         return analysis.run_ci_spc(con, v)
 
 
@@ -89,8 +105,9 @@ def run(cfg, full_refresh: bool = False, fetch_first: bool = False, skip_ml: boo
     info = {"run_id": run_id, "started_at": datetime.now(UTC).isoformat(timespec="seconds"), "status": "running",
             "files_loaded": 0, "runs_total": 0, "latest_pass_rate": None, "alert_triggered": 0, "error": "",
             "duration_s": None}
-    log.info("===== Arm CI pipeline run %s started =====", run_id)
-    steps = ([("fetch", lambda: step_fetch(cfg))] if fetch_first else []) + [
+    log.info("===== CI pipeline run %s started =====", run_id)
+    steps = ([("fetch", lambda: step_fetch(cfg)), ("fetch_jobs", lambda: step_fetch_jobs(cfg))]
+             if fetch_first else []) + [
         ("ingest", lambda: step_ingest(cfg, full_refresh)), ("checks", lambda: step_checks(cfg)),
         ("analyse", lambda: step_analyse(cfg))]
     if not skip_ml:
@@ -108,7 +125,7 @@ def run(cfg, full_refresh: bool = False, fetch_first: bool = False, skip_ml: boo
         info.update(status="success", latest_pass_rate=alert["quality_score"], alert_triggered=int(alert["triggered"]))
     except Exception as exc:
         info.update(status="failed", error=f"{type(exc).__name__}: {exc}")
-        log.exception("Arm CI pipeline run %s failed", run_id)
+        log.exception("CI pipeline run %s failed", run_id)
         raise
     finally:
         info["duration_s"] = round(time.perf_counter() - started, 2)
@@ -116,5 +133,5 @@ def run(cfg, full_refresh: bool = False, fetch_first: bool = False, skip_ml: boo
             pd.DataFrame([info]).to_sql("pipeline_runs", con, if_exists="append", index=False)
         if info["status"] == "success":
             export_csv(cfg)
-        log.info("===== Arm CI pipeline run %s %s in %.1fs =====", run_id, info["status"], info["duration_s"])
+        log.info("===== CI pipeline run %s %s in %.1fs =====", run_id, info["status"], info["duration_s"])
     return info

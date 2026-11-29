@@ -1,4 +1,4 @@
-"""Findings, alerts, charts and the HTML report for the Arm CI pipeline."""
+"""Findings, alerts, charts and the HTML report for the CI pipeline."""
 from __future__ import annotations
 
 import html
@@ -12,10 +12,13 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 from scipy.stats import binomtest  # noqa: E402
 
+from dq.ci.fetch import NO_JOBS, STEPS_REMOVED  # noqa: E402
 from dq.config import get_logger, read_table, write_table  # noqa: E402
 from dq.report import BLUE, GREY, RED, _img, _save, _table, render_page  # noqa: E402
 
 GREEN = "#16a34a"
+DISCLAIMER = ("Independent analysis of public data. Not affiliated with or endorsed by any of the projects analysed "
+              "or their owners. Project names and trademarks belong to their respective owners.")
 SEVERITY_ORDER = {"high": 0, "medium": 1, "info": 2}
 
 
@@ -25,7 +28,7 @@ def short(repo: str) -> str:
 
 # ---- findings ------------------------------------------------------------------------------
 def build_ci_insights(con, cfg: dict) -> pd.DataFrame:
-    c = cfg["arm_ci"]
+    c = cfg["ci"]
     runs = read_table(con, "ci_runs")
     f: list[dict] = []
 
@@ -42,32 +45,36 @@ def build_ci_insights(con, cfg: dict) -> pd.DataFrame:
         top = week.workflow.value_counts().head(2)
         name = "All repositories" if r.scope == "ALL" else short(r.scope)
         add("high", "process control",
-            f"{name}: failure rate jumped to {r.p_pct:.0f}% in the week of {r.week_start} "
-            f"({r.failures} of {r.rated_runs} runs) against a normal {r.center_pct:.1f}%.",
+            f"{name}: unusual week of {r.week_start}, failure rate {r.p_pct:.0f}% "
+            f"({r.failures} of {r.rated_runs} runs) against a typical {r.center_pct:.1f}%.",
             f"above the 3-sigma limit of {r.ucl_pct:.1f}%; most failures in "
             + ", ".join(f"'{w}' ({n})" for w, n in top.items()),
-            "Special cause: review what was merged or changed in the toolchain that week before touching the tests.")
+            "Worth investigating as a one-off (special) cause, e.g. a dependency or toolchain change that week.")
 
     # 2. workflows failing far more often than the rest of their repository (with a significance test)
     lift = read_table(con, "root_cause_lift")
+    steps = read_table(con, "failing_steps")
+    usual_step = {(s.repo, s.workflow): s for s in steps.drop_duplicates(["repo", "workflow"]).itertuples()}
     wf = lift[(lift.dimension == "workflow") & (lift.lift_vs_repo >= c["root_cause"]["min_lift"])]
     for r in wf.itertuples():
         p = binomtest(int(r.failures), int(r.runs), r.repo_fail_rate_pct / 100, alternative="greater").pvalue
         if p >= 0.05:
             continue
-        add("high" if r.lift_vs_repo >= 2.5 else "medium", "root cause: workflow",
-            f"{short(r.repo)} '{r.segment}' fails {r.fail_rate_pct:.0f}% of the time, "
+        s = usual_step.get((r.repo, r.segment))
+        step_note = f"; usually stops at step '{s.failed_step}' ({s.failure_category})" if s else ""
+        add("high" if r.lift_vs_repo >= 2.5 else "medium", "pattern: workflow",
+            f"{short(r.repo)} '{r.segment}' failed in {r.fail_rate_pct:.0f}% of its runs, "
             f"{r.lift_vs_repo:.1f}x the repository's {r.repo_fail_rate_pct:.1f}%.",
-            f"{r.failures} of {r.runs} runs; binomial test p = {p:.1g}",
-            f"Fix or quarantine '{r.segment}': look at its most frequent failing step and whether it depends on "
-            "external services, credentials or runners.")
+            f"{r.failures} of {r.runs} runs; binomial test p = {p:.1g}{step_note}",
+            "Worth investigating: its most frequent failing step, and whether it depends on external services, "
+            "credentials or runner availability. It may also be a known, low-priority job.")
     pr = lift[(lift.dimension == "branch_type") & (lift.segment == "pull_request")
               & (lift.lift_vs_repo >= c["root_cause"]["min_lift"])]
     for r in pr.itertuples():
-        add("info", "root cause: branch",
+        add("info", "pattern: branch",
             f"{short(r.repo)}: pull-request runs fail {r.fail_rate_pct:.0f}% vs {r.repo_fail_rate_pct:.0f}% overall.",
             f"{r.failures} of {r.runs} pull-request runs",
-            "Expected and healthy if main stays green: CI is catching problems before they are merged.")
+            "Expected and healthy: CI is catching problems before they are merged.")
 
     # 3. recovery time when the default branch breaks (MTTR)
     summary = read_table(con, "ci_repo_summary")
@@ -76,10 +83,10 @@ def build_ci_insights(con, cfg: dict) -> pd.DataFrame:
                    & (summary.incidents >= rc["min_incidents"])]
     for r in slow.itertuples():
         add("high", "recovery time",
-            f"{short(r.scope)}: when main breaks it takes {r.mttr_hours:.0f} h on average to recover "
-            f"(median {r.median_hours:.0f} h).",
-            f"{int(r.incidents)} recovered incidents on the default branch",
-            "Agree a fix-or-revert rule (e.g. within 4 h) and notify the owner on the first failure on main.")
+            f"{short(r.scope)}: after a failure on main, the next successful run came {r.mttr_hours:.0f} h later "
+            f"on average (median {r.median_hours:.0f} h).",
+            f"{int(r.incidents)} recovered incidents on the default branch; includes nights and weekends",
+            "Possible improvement: notify on the first failure on main, since early fixes are cheapest.")
     # "still broken" only counts for a regular workflow that is still running; otherwise it was abandoned
     inc = read_table(con, "recovery_incidents")
     main_runs = runs[(runs.is_default_branch == 1) & runs.failed.notna()]
@@ -90,15 +97,15 @@ def build_ci_insights(con, cfg: dict) -> pd.DataFrame:
         s = stats.loc[(r.repo, r.workflow)]
         if s.n >= rc["min_runs_on_main"] and s["last"] >= active_since:
             add("high", "recovery time",
-                f"{short(r.repo)} '{r.workflow}' has been failing on main since {r.broke_at[:10]}.",
-                f"{r.failed_runs_in_incident} failed run(s) and no success since",
-                "Assign an owner: a permanently red check trains people to ignore CI.")
+                f"{short(r.repo)} '{r.workflow}' has not passed on main since {r.broke_at[:10]}.",
+                f"{r.failed_runs_in_incident} failed run(s) and no success in the data since",
+                "Worth checking whether this is known and has an owner, so the check stays meaningful.")
         else:
             abandoned.append(f"{short(r.repo)} '{r.workflow[:40]}'")
     if abandoned:
         add("info", "recovery time",
-            f"{len(abandoned)} workflow(s) last failed on main and then stopped running (never fixed).",
-            "; ".join(abandoned), "Delete or archive workflows that are no longer used so CI status stays meaningful.")
+            f"{len(abandoned)} workflow(s) last failed on main and have not run since.",
+            "; ".join(abandoned), "May be retired workflows; if so, archiving them keeps CI status clear.")
 
     # 4. re-runs: hidden instability, or bulk re-runs
     rated = runs[runs.failed.notna()]
@@ -108,32 +115,82 @@ def build_ci_insights(con, cfg: dict) -> pd.DataFrame:
         add("medium", "re-runs",
             f"{len(reruns)} runs ({100 * len(reruns) / len(rated):.0f}%) were re-run; "
             f"{int((reruns.failed == 0).sum())} of them passed after the retry.",
-            f"busiest week {peak.index[0]} with {peak.iloc[0]} re-runs (a bulk re-run rather than flaky tests)",
-            "Track re-runs as a metric: a pass after a retry hides instability. "
-            "Re-run only failed jobs, and record why.")
+            f"busiest week {peak.index[0]} with {peak.iloc[0]} re-runs (looks like a bulk re-run, not flaky tests)",
+            "Worth tracking as a metric: a pass after a retry can hide instability.")
 
     # 5. data quality of the source itself
     checks = read_table(con, "ci_check_summary")
+    next_steps = {
+        "invalid_duration": "A limitation of the API field, not of the projects: use job-level timings for "
+                            "duration metrics.",
+        "stuck_run": "Re-fetch later: if these runs never finish, they are worth checking (runner capacity or a "
+                     "waiting approval).",
+        "duplicate_in_fetch": "Handled automatically: only the latest copy of each run is analysed.",
+        "missing_conclusion": "Excluded from failure rates until a conclusion appears.",
+        "unknown_conclusion": "Check whether GitHub added a new conclusion value and update the list.",
+    }
     for r in checks[checks.flagged > 0].itertuples():
-        add("medium", "data quality",
-            f"{r.flagged_pct:.0f}% of records fail the '{r.check}' check: {r.meaning}.",
-            f"{r.flagged} records",
-            "Do not report run durations from this field; use the run timing / jobs API for timing metrics.")
+        pct = f"{r.flagged_pct:.0f}%" if r.flagged_pct >= 1 else f"{r.flagged_pct:.1f}%"
+        add("medium" if r.flagged_pct >= 1 else "info", "data quality",
+            f"{pct} of records fail the '{r.check}' check: {r.meaning}.", f"{r.flagged} records",
+            next_steps.get(r.check, "Review these records."))
     not_rated = runs[runs.conclusion == "action_required"]
     if len(not_rated):
         add("info", "process",
             f"{len(not_rated)} runs stopped at 'action required': pull requests waiting for a maintainer "
             "to approve CI.",
             ", ".join(f"{short(k)} {v}" for k, v in not_rated.repo.value_counts().items()),
-            "Review the approval backlog regularly so external contributions are not blocked.")
+            "Normal for public projects (a security feature for first-time contributors).")
 
-    # 6. Pareto and prediction
+    # 6. what broke: test failures vs setup / deploy / lint failures (step-level data)
+    causes = read_table(con, "failure_causes")
+    detailed = causes[causes.has_step_detail == 1]
+    if len(detailed):
+        share = (100 * detailed.failure_category.value_counts(normalize=True)).round(0)
+        add("info", "what broke",
+            f"Of {len(detailed)} recent failed runs with step details, {share.get('test', 0):.0f}% stopped in a "
+            "test step" + "".join(f", {v:.0f}% in {k}" for k, v in share.items() if k != "test") + ".",
+            f"step details for {len(detailed)} of {len(causes)} failed runs",
+            "Separating test failures from setup and deploy failures shows whether effort belongs in the code "
+            "or in the CI environment.")
+        for s in steps[steps.failed_runs >= 2].head(3).itertuples():
+            add("info", "what broke",
+                f"{short(s.repo)} '{s.workflow}' runs most often stopped at step '{s.failed_step}' "
+                f"({s.failed_runs} runs across {s.distinct_jobs} job(s)).",
+                f"category: {s.failure_category}; e.g. job '{s.example_job}'",
+                "The step logs are the next place to look for the exact cause.")
+    if len(detailed):
+        oldest_detail = detailed.created_at.min()
+        no_detail = causes[(causes.has_job_data == 1) & (causes.has_step_detail == 0)]
+        removed = no_detail[(no_detail.failure_category == STEPS_REMOVED) | (no_detail.created_at < oldest_detail)]
+        if len(removed):
+            add("medium", "data quality",
+                f"Step details exist only for recent runs: {len(removed)} downloaded failed runs from before "
+                f"{oldest_detail[:10]} no longer have them.",
+                f"newest run with removed details {removed.created_at.max()[:10]}",
+                "Step-level analysis has to be collected continuously (e.g. daily), because GitHub deletes the "
+                "details after its retention period.")
+        # several workflows failing at the same moment before any job ran = a workflow-level problem
+        early = no_detail[(no_detail.failure_category == NO_JOBS) & (no_detail.created_at >= oldest_detail)]
+        for (repo, ts), g in early.groupby(["repo", "created_at"]):
+            if len(g) >= 3:
+                add("medium", "what broke",
+                    f"{short(repo)}: {len(g)} workflows failed together on {ts[:10]} before any job started.",
+                    f"triggered by one {g.event.iloc[0]} event; e.g. " + ", ".join(f"'{w}'" for w in g.workflow[:3]),
+                    "Points to a workflow-level cause (configuration, permissions or approval), not failing tests.")
+    pending = int((causes.has_job_data == 0).sum())
+    if pending:
+        add("info", "data coverage", f"{pending} older failed runs have no job data downloaded yet.",
+            "unauthenticated GitHub API limit: 60 requests per hour",
+            "Run `python -m dq ci-fetch-jobs` with a GITHUB_TOKEN to download them.")
+
+    # 7. Pareto and prediction
     par = read_table(con, "workflow_pareto")
     top = par[par.cumulative_pct.shift(fill_value=0) < 50]
     add("info", "prioritisation",
         f"{len(top)} of {len(par)} failing workflows cause {top.cumulative_pct.iloc[-1]:.0f}% of all failures.",
         "; ".join(f"{short(r.repo)} '{r.workflow}' {r.share_pct}%" for r in top.itertuples()),
-        "Fixing these first removes half of all CI failures (80/20 rule).")
+        "If improving CI stability were a goal, these would be the highest-value places to look (80/20 rule).")
     metrics_path = Path(cfg["paths"]["output_dir"]) / "model_metrics.json"
     if metrics_path.exists():
         m = json.loads(metrics_path.read_text())
@@ -142,7 +199,7 @@ def build_ci_insights(con, cfg: dict) -> pd.DataFrame:
             f"The failure-risk model's top 10% riskiest runs contain {m['lift_at_top_10pct']}x the average "
             f"failure rate (test F1 {m['f1']}).",
             f"strongest predictors: {', '.join(top_feats)}, so a failure is often followed by another",
-            "Notify on the first failure: failures cluster, so the first one is the cheapest to fix.")
+            "Failures cluster, so the first failure is the most useful moment to notify someone.")
 
     out = pd.DataFrame(f)
     out.insert(0, "priority", out.severity.map(SEVERITY_ORDER))
@@ -161,8 +218,8 @@ def evaluate_ci_alert(con, cfg: dict) -> dict:
     now = weekly[weekly.week_start == latest]
     overall = now[now.scope == "ALL"].iloc[0]
     reasons = []
-    limit = cfg["arm_ci"]["alerts"]["max_weekly_failure_rate_pct"]
-    for r in now[(now.failure_rate_pct > limit) & (now.rated_runs >= cfg["arm_ci"]["spc"]["min_runs_per_week"])]\
+    limit = cfg["ci"]["alerts"]["max_weekly_failure_rate_pct"]
+    for r in now[(now.failure_rate_pct > limit) & (now.rated_runs >= cfg["ci"]["spc"]["min_runs_per_week"])]\
             .itertuples():
         reasons.append(f"{'overall' if r.scope == 'ALL' else short(r.scope)} failure rate "
                        f"{r.failure_rate_pct:.0f}% is above {limit}%")
@@ -229,7 +286,7 @@ def write_ci_report(con, cfg: dict, alert: dict, run_info: dict) -> Path:
     total = int(read_table(con, "raw_ci_runs").run_id.nunique())
     status = "<span class='bad'>ALERT</span>" if alert["triggered"] else "<span class='good'>OK</span>"
     tiles = [
-        ("Real CI runs analysed", f"{total:,} · {runs.repo.nunique()} repos"),
+        ("Public CI runs analysed", f"{total:,} · {runs.repo.nunique()} projects"),
         ("Failure rate", f"{overall.failure_rate_pct:.1f}%"),
         ("Recovery time on main", f"{overall.mttr_hours:.0f} h mean · {overall.median_hours:.1f} h median"),
         ("Re-run rate", f"{100 * (rated.run_attempt > 1).mean():.0f}%"),
@@ -241,6 +298,10 @@ def write_ci_report(con, cfg: dict, alert: dict, run_info: dict) -> Path:
                   if alert["triggered"] else "")
 
     lift = read_table(con, "root_cause_lift").head(10).assign(repo=lambda d: d.repo.map(short))
+    causes = read_table(con, "failure_causes")
+    n_failed, n_steps = len(causes), int(causes.has_step_detail.sum())
+    categories = read_table(con, "failure_categories").assign(scope=lambda d: d.scope.map(short))
+    failing_steps = read_table(con, "failing_steps").head(10).assign(repo=lambda d: d.repo.map(short))
     incidents = read_table(con, "recovery_incidents").head(10).assign(repo=lambda d: d.repo.map(short))
     flaky = read_table(con, "flaky_workflows").head(10).assign(repo=lambda d: d.repo.map(short))
     models = read_table(con, "ci_model_comparison")
@@ -252,22 +313,35 @@ def write_ci_report(con, cfg: dict, alert: dict, run_info: dict) -> Path:
                       f"Top features: {html.escape(', '.join(list(m['feature_importance'])[:3]))}.</p>"
                       + _table(models[["model", "precision", "recall", "f1", "roc_auc", "pr_auc",
                                        "lift_at_top_10pct", "selected"]]))
-    repos = ", ".join(f"<a href='https://github.com/{r}/actions'>{html.escape(short(r))}</a>"
-                      for r in cfg["arm_ci"]["repos"])
-    meta = (f"run {html.escape(run_info.get('run_id', '-'))} · <b>real data</b>: GitHub Actions runs from "
-            f"Arm's open-source repositories ({repos}), {runs.created_at.min()[:10]} to {runs.created_at.max()[:10]}"
-            " · personal fields removed at download · <a href='synthetic.html'>validation mode report</a>")
+    about = {p["repo"]: p.get("about", "") for p in cfg["ci"].get("projects", [])}
+    projects = ", ".join(f"<a href='https://github.com/{r}/actions' title='{html.escape(about.get(r, ''))}'>"
+                         f"{html.escape(short(r))}</a>" for r in cfg["ci"]["repos"] if r in set(runs.repo))
+    me = cfg["ci"].get("group")
+    other = [f"<a href='{g['report']}'>{html.escape(g['title'])}</a>"
+             for name, g in cfg["ci"].get("groups", {}).items() if name != me]
+    other.insert(0, "<a href='index.html'>Main project: data quality monitoring</a>")
+    meta = (f"run {html.escape(run_info.get('run_id', '-'))} · public GitHub Actions runs, "
+            f"{runs.created_at.min()[:10]} to {runs.created_at.max()[:10]} · personal fields removed at download"
+            f"<br>Projects: {projects}<br>Other reports: {' · '.join(other)}"
+            f"<p class='disclaimer'>{DISCLAIMER}</p>")
     ins = read_table(con, "insights")[["priority", "severity", "finding", "evidence", "recommended_action"]]
-    body = f"""<h2>Findings and recommended actions</h2>{_table(ins)}
+    ins = ins.rename(columns={"recommended_action": "suggested_next_step"})
+    body = f"""<h2>Patterns worth investigating</h2>
+<p class='muted'>Signals from public data only; the maintainers have context this analysis does not.</p>{_table(ins)}
 <h2>Statistical process control</h2>{_img(charts['pchart'], 'Weekly CI failure rate p-charts')}
 <h2>Where failures come from</h2>{_img(charts['pareto'], 'Pareto of failing workflows')}
-<h2>Root cause: segments failing more than their repository</h2>{_table(lift)}
+<h2>What broke: tests vs setup, deploy and lint</h2>
+<p class='muted'>From step-level data (which job and step failed). Step details exist for {n_steps} of {n_failed}
+failed runs: GitHub deletes them after a retention period, and older runs need a token to download.</p>
+{_table(categories)}<br>{_table(failing_steps)}
+<h2>Segments failing more often than their repository</h2>{_table(lift)}
 <h2>Recovery incidents on the default branch (longest first)</h2>{_table(incidents.astype(object).fillna(''))}
 <h2>Re-runs and flaky commits</h2>{_table(flaky)}
-<h2>Repository summary</h2>{_table(summary.assign(scope=summary.scope.map(short)).astype(object).fillna(''))}
+<h2>Project summary</h2>{_table(summary.assign(scope=summary.scope.map(short)).astype(object).fillna(''))}
 <h2>Failure-risk model</h2>{model_html}
 <h2>Data quality of the source</h2>{_table(checks)}"""
     path = out_dir / "report.html"
-    path.write_text(render_page("Arm CI Quality Report", "CI Quality Monitoring: Arm Open-Source Repositories",
+    title = cfg["ci"].get("title", "CI quality analytics on public data")
+    path.write_text(render_page(f"CI Quality: {title}", f"CI Quality Analytics: {title}",
                                 meta, tiles_html, alert_html, body), encoding="utf-8")
     return path

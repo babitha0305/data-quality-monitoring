@@ -43,14 +43,16 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
       - run: pip install -r requirements.txt
-      - name: Fetch fresh CI runs from Arm's GitHub repositories (real data)
+      - name: Fetch fresh CI runs from public open-source projects (real data)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # automatic token: higher API rate limit
-        # if the API is unavailable, the committed snapshot in data/arm_ci/landing is used
-        run: python -m dq ci-fetch || echo "::warning::GitHub API fetch failed - using the committed snapshot"
-      - name: Run real-data pipeline (Arm CI)
+        # if the API is unavailable, the committed snapshot in data/ci/<group>/landing is used
+        run: |
+          python -m dq ci-fetch || echo "::warning::GitHub API fetch failed - using the committed snapshot"
+          python -m dq ci-fetch-jobs || echo "::warning::step-level fetch failed - continuing without it"
+      - name: Run case study (real public CI data)
         run: python -m dq ci-run --full-refresh
-      - name: Run validation pipeline (synthetic data with ground truth)
+      - name: Run main pipeline (synthetic data with ground truth)
         run: |
           python -m dq generate
           python -m dq run --full-refresh
@@ -58,18 +60,23 @@ jobs:
         run: |
           python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
           import json, pandas as pd
-          a = json.load(open("output/arm_ci/alerts.json"))
-          s = pd.read_csv("output/arm_ci/ci_repo_summary.csv").iloc[0]
-          print(f"## Arm CI quality: {'🔴 ALERT' if a['triggered'] else '🟢 OK'}")
-          print(f"**{a['date']}**: pass rate **{a['quality_score']:.1f}%** · overall failure rate "
-                f"**{s.failure_rate_pct}%** over {s.rated_runs:,} runs · mean recovery time **{s.mttr_hours} h**\n")
-          for r in a["reasons"]:
-              print(f"- {r}")
-          print("\n### Top findings")
-          for r in pd.read_csv("output/arm_ci/insights.csv").head(6).itertuples():
-              print(f"{r.priority}. **{r.severity}**: {r.finding}<br>→ {r.recommended_action}")
+          from dq.config import load_config, group_view, ci_groups
+          cfg = load_config()
+          for g in ci_groups(cfg):
+              gv = group_view(cfg, g); out = gv["ci"]["paths"]["output_dir"]
+              a = json.load(open(out / "alerts.json"))
+              s = pd.read_csv(out / "ci_repo_summary.csv").iloc[0]
+              print(f"## {gv['ci']['title']}: {'🔴 ALERT' if a['triggered'] else '🟢 OK'}")
+              print(f"**{a['date']}**: pass rate **{a['quality_score']:.1f}%** · failure rate "
+                    f"**{s.failure_rate_pct}%** over {s.rated_runs:,} runs · mean recovery time **{s.mttr_hours} h**\n")
+              for r in a["reasons"]:
+                  print(f"- {r}")
+              print("\n**Patterns worth investigating**\n")
+              for r in pd.read_csv(out / "insights.csv").head(5).itertuples():
+                  print(f"{r.priority}. **{r.severity}**: {r.finding}<br>→ {r.recommended_action}")
+              print()
           ev = pd.read_csv("output/model_evaluation.csv")
-          print("\n### Validation mode (synthetic ground truth)")
+          print("\n### Main project: detection accuracy on synthetic data (ground truth)")
           for r in ev.itertuples():
               print(f"- {r.component} / {r.method}: F1 **{r.f1}**")
           EOF
@@ -82,17 +89,25 @@ jobs:
             output/*.json
             output/report.html
             output/charts/
-            output/arm_ci/*.csv
-            output/arm_ci/*.json
-            output/arm_ci/report.html
-            output/arm_ci/charts/
+            output/ci/*/*.csv
+            output/ci/*/*.json
+            output/ci/*/report.html
+            output/ci/*/charts/
             logs/pipeline.log
       - name: Prepare report site
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           mkdir -p site
-          cp output/arm_ci/report.html site/index.html
-          cp output/report.html site/synthetic.html
+          cp output/report.html site/index.html          # main project
+          cp output/report.html site/synthetic.html      # old link keeps working
+          python - <<'EOF'
+          import shutil
+          from dq.config import load_config, group_view, ci_groups
+          cfg = load_config()
+          for g in ci_groups(cfg):   # each group's report under its configured page name
+              shutil.copy(group_view(cfg, g)["ci"]["paths"]["output_dir"] / "report.html",
+                          f"site/{cfg['ci']['groups'][g]['report']}")
+          EOF
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

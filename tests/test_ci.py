@@ -1,4 +1,4 @@
-"""Tests for the real-data (Arm CI) pipeline. No network access: the GitHub API is mocked."""
+"""Tests for the real-data (public CI) pipeline. No network access: the GitHub API is mocked."""
 import json
 from pathlib import Path
 
@@ -13,7 +13,7 @@ from dq.ci.model import build_features
 from dq.ci.pipeline import CI_SQL_DIR, run
 from dq.config import ci_view, connect, read_table
 
-REPOS = ["ARM-software/CMSIS-DSP", "ARM-software/CMSIS-NN"]
+REPOS = ["example-org/alpha", "example-org/beta"]
 
 
 def api_run(i, **kw):
@@ -49,17 +49,17 @@ def test_fetch_paginates_and_saves_partial_data_on_rate_limit(monkeypatch, cfg):
 
     def fake_get(url, token):
         calls.append(url)
-        if url.endswith(("CMSIS-DSP", "CMSIS-NN")):
+        if url.endswith(("alpha", "beta")):
             return {"default_branch": "main"}
-        if "CMSIS-NN" in url:
+        if "beta" in url:
             raise fetch.RateLimited("rate limit")
         page = int(url.split("&page=")[1])
         return {"workflow_runs": [api_run(page * 1000 + k) for k in range(100 if page == 1 else 30)]}
 
     monkeypatch.setattr(fetch, "_get", fake_get)
-    stats = fetch.fetch_all({**cfg["arm_ci"], "repos": REPOS}, token="")
-    assert stats["runs"] == 130 and stats["incomplete"] == ["ARM-software/CMSIS-NN"]
-    assert len(list(Path(cfg["arm_ci"]["paths"]["landing_dir"]).glob("*.csv"))) == 1
+    stats = fetch.fetch_all({**cfg["ci"], "repos": REPOS}, token="")
+    assert stats["runs"] == 130 and stats["incomplete"] == ["example-org/beta"]
+    assert len(list(Path(cfg["ci"]["paths"]["landing_dir"]).glob("*.csv"))) == 1
 
 
 def _raw(rows):
@@ -83,6 +83,7 @@ def test_ci_quality_checks(cfg):
 
 
 def test_contract_rejects_unknown_repo_and_missing_columns(cfg):
+    cfg["ci"]["repos"] = REPOS
     raw = _raw([api_run(1)])
     assert validate_ci(raw, cfg) == []
     assert "repo not in config" in validate_ci(raw.assign(repo="someone/else"), cfg)[0]
@@ -97,10 +98,11 @@ def test_ci_sql_metrics(cfg):
             api_run(5, created_at="2026-03-04T06:00:00Z", run_attempt=2),            # passed on retry
             api_run(6, created_at="2026-03-04T07:00:00Z", conclusion="cancelled")]   # not rated
     raw = _raw(rows)
-    flags = pd.concat([raw, run_ci_checks(raw, cfg)], axis=1)
+    flags = pd.concat([raw, run_ci_checks(raw, cfg)], axis=1).assign(project_group="test group")
     v = ci_view(cfg)
     with connect(v) as con:
         flags.to_sql("ci_run_flags", con, index=False)
+        pd.DataFrame(columns=fetch.JOB_COLUMNS + ["source_file"]).to_sql("raw_ci_jobs", con, index=False)
         run_sql(con, v, CI_SQL_DIR, {"min_runs": 1})
         weekly = read_table(con, "weekly_quality").set_index("scope").loc["ALL"]
         assert (weekly.rated_runs, weekly.failures, weekly.failure_rate_pct) == (5, 2, 40.0)
@@ -108,6 +110,87 @@ def test_ci_sql_metrics(cfg):
         assert (inc.hours_to_recover, inc.failed_runs_in_incident, inc.still_broken) == (36.0, 2, 0)
         assert read_table(con, "flaky_workflows").passed_on_retry.iloc[0] == 1
         assert read_table(con, "workflow_pareto").cumulative_pct.iloc[-1] == 100.0
+
+
+@pytest.mark.parametrize("job,step,steps,expected", [
+    ("tests", "Run unit tests", 8, "test"), ("build", "Activate vcpkg", 8, "setup / infrastructure"),
+    ("deploy", "Deploy to GitHub Pages", 7, "deploy / publish"), ("fmt", "Check clang-format", 5, "lint / format"),
+    ("docs", "Build documentation", 6, "documentation"), ("ci", "cmake --build", 6, "build"),
+    ("ci", None, 6, "job failed outside a step (timeout / runner)"), ("ci", None, 0, fetch.STEPS_REMOVED)])
+def test_classify_failure(job, step, steps, expected):
+    assert fetch.classify_failure(job, step, steps) == expected
+
+
+def api_job(run_id, job_id, conclusion="failure", steps=None, **kw):
+    job = {"id": job_id, "run_id": run_id, "name": "unit tests", "conclusion": conclusion,
+           "labels": ["ubuntu-latest"], "runner_name": "GitHub Actions 42", "started_at": "2026-03-02T10:00:00Z",
+           "completed_at": "2026-03-02T10:05:00Z",
+           "steps": steps if steps is not None else [{"name": "Set up job", "conclusion": "success", "number": 1},
+                                                     {"name": "Run unit tests", "conclusion": "failure", "number": 2}]}
+    job.update(kw)
+    return job
+
+
+def test_normalise_jobs_finds_failing_step_and_drops_runner_names():
+    df = fetch.normalise_jobs([api_job(1, 10)], "example-org/alpha", "2026-11-28T00:00:00+00:00")
+    row = df.iloc[0]
+    assert (row.failed_step, row.failed_step_number, row.failure_category) == ("Run unit tests", 2, "test")
+    assert row.runner_os == "ubuntu" and "GitHub Actions 42" not in df.to_csv()
+
+
+def test_fetch_jobs_uses_cache_and_marks_runs_without_jobs(monkeypatch, cfg):
+    landing = Path(cfg["ci"]["paths"]["landing_dir"])
+    landing.mkdir(parents=True)
+    fetch.normalise([api_run(1, conclusion="failure"), api_run(2, conclusion="failure"), api_run(3)],
+                    REPOS[0], "main", "2026-11-28T00:00:00+00:00").to_csv(landing / "runs.csv", index=False)
+    calls = []
+
+    def fake_get(url, token):
+        calls.append(url)
+        run_id = int(url.split("/runs/")[1].split("/")[0])
+        return {"jobs": [api_job(run_id, 100 + run_id)] if run_id == 1 else []}
+
+    monkeypatch.setattr(fetch, "_get", fake_get)
+    first = fetch.fetch_jobs(cfg["ci"], token="")
+    assert (first["failed_runs"], first["fetched"]) == (2, 2)          # only failed runs are requested
+    assert fetch.fetch_jobs(cfg["ci"], token="")["fetched"] == 0      # cached: no new requests
+    assert len(calls) == 2
+    jobs = pd.concat(pd.read_csv(f) for f in Path(cfg["ci"]["paths"]["jobs_dir"]).glob("*.csv"))
+    assert set(jobs.failure_category) == {"test", fetch.NO_JOBS}
+
+
+def test_failure_causes_sql(cfg):
+    raw = _raw([api_run(1, conclusion="failure"), api_run(2, conclusion="failure"), api_run(3, conclusion="failure")])
+    flags = pd.concat([raw, run_ci_checks(raw, cfg)], axis=1).assign(project_group="test group")
+    jobs = pd.concat([
+        fetch.normalise_jobs([api_job(1, 11, conclusion="success"), api_job(1, 12)], REPOS[0], "t"),
+        fetch.normalise_jobs([api_job(2, 21, steps=[])], REPOS[0], "t"),            # steps removed
+    ]).assign(source_file="jobs.csv")
+    v = ci_view(cfg)
+    with connect(v) as con:
+        flags.to_sql("ci_run_flags", con, index=False)
+        jobs.to_sql("raw_ci_jobs", con, index=False)
+        run_sql(con, v, CI_SQL_DIR, {"min_runs": 1})
+        c = read_table(con, "failure_causes").set_index("run_id")
+        assert c.loc[1, "failure_category"] == "test" and c.loc[1, "has_step_detail"] == 1
+        assert c.loc[2, "failure_category"] == fetch.STEPS_REMOVED and c.loc[2, "has_step_detail"] == 0
+        assert c.loc[3, "failure_category"] == "not fetched yet" and c.loc[3, "has_job_data"] == 0
+        cat = read_table(con, "failure_categories").set_index(["scope", "failure_category"])
+        assert cat.loc[("ALL", "test"), "share_pct"] == 100.0       # only runs with step details count
+
+
+def test_each_group_gets_its_own_projects_and_folders():
+    from dq.config import ci_groups, group_view, load_config
+    cfg = load_config()
+    groups = ci_groups(cfg)
+    assert groups == ["case-study"]
+    views = {g: group_view(cfg, g) for g in groups}
+    all_repos = [r for v in views.values() for r in v["ci"]["repos"]]
+    assert sorted(all_repos) == sorted(cfg["ci"]["repos"])  # every project in exactly one group
+    dirs = {str(v["ci"]["paths"]["landing_dir"]) for v in views.values()}
+    assert len(dirs) == len(groups) and not any("{group}" in d for d in dirs)
+    with pytest.raises(ValueError):
+        group_view(cfg, "no-such-group")
 
 
 def test_model_features_use_only_the_past():
@@ -141,7 +224,7 @@ def make_landing(cfg, n=900, seed=0):
                             run_started_at=t.strftime("%Y-%m-%dT%H:%M:%SZ"),
                             updated_at=(t + pd.Timedelta(minutes=float(rng.uniform(1, 20)))).strftime(
                                 "%Y-%m-%dT%H:%M:%SZ")))
-    landing = Path(cfg["arm_ci"]["paths"]["landing_dir"])
+    landing = Path(cfg["ci"]["paths"]["landing_dir"])
     landing.mkdir(parents=True, exist_ok=True)
     df = pd.DataFrame(rows)
     for repo in REPOS:
@@ -152,10 +235,10 @@ def make_landing(cfg, n=900, seed=0):
 
 
 def test_ci_pipeline_end_to_end(cfg):
-    cfg["arm_ci"]["repos"] = REPOS
+    cfg["ci"]["repos"] = REPOS
     make_landing(cfg)
     info = run(cfg)
-    out = Path(cfg["arm_ci"]["paths"]["output_dir"])
+    out = Path(cfg["ci"]["paths"]["output_dir"])
     assert info["status"] == "success" and info["files_loaded"] == 2
     for name in ["ci_runs", "weekly_quality", "workflow_pareto", "root_cause_lift", "recovery_incidents",
                  "ci_spc_pchart", "ci_model_comparison", "insights"]:
@@ -163,9 +246,10 @@ def test_ci_pipeline_end_to_end(cfg):
 
     insights = pd.read_csv(out / "insights.csv")
     # the planted broken week is found by SPC, and the unreliable workflow by root cause analysis
-    assert insights.finding.str.contains("CMSIS-DSP: failure rate jumped").any()
-    assert insights.finding.str.contains("'Windows wrapper' fails").any()
+    assert insights.finding.str.contains("alpha: unusual week").any()
+    assert insights.finding.str.contains("'Windows wrapper' failed in").any()
     assert len(pd.read_csv(out / "ci_model_comparison.csv")) == 3
-    assert "Arm" in (out / "report.html").read_text(encoding="utf-8")
+    page = (out / "report.html").read_text(encoding="utf-8")
+    assert "Not affiliated with or endorsed by any of the projects" in page    # disclaimer is always shown
     assert json.loads((out / "alerts.json").read_text())["metric_label"] == "pass rate"
     assert run(cfg)["files_loaded"] == 0             # incremental

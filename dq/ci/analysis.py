@@ -10,7 +10,7 @@ from dq.spc import p_chart, sigma_level
 
 def run_ci_spc(con, cfg: dict) -> dict:
     """Weekly p-chart of the failure rate per repository and overall (limits from each scope's first weeks)."""
-    s = cfg["arm_ci"]["spc"]
+    s = cfg["ci"]["spc"]
     weekly = read_table(con, "weekly_quality")
     # a week with only a handful of runs says nothing about the process, so it is not charted
     weekly = weekly[weekly.rated_runs >= s["min_runs_per_week"]]

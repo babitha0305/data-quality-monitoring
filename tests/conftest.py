@@ -15,10 +15,11 @@ def cfg(tmp_path):
         "database": str(tmp_path / "output" / "quality.db"),
         "output_dir": str(tmp_path / "output"),
         "log_dir": str(tmp_path / "logs"),
-    }, "arm_ci": {"paths": {
-        "landing_dir": str(data / "arm_ci" / "landing"),
-        "database": str(tmp_path / "output" / "arm_ci" / "ci_quality.db"),
-        "output_dir": str(tmp_path / "output" / "arm_ci"),
+    }, "ci": {"paths": {
+        "landing_dir": str(data / "ci" / "landing"),
+        "jobs_dir": str(data / "ci" / "jobs"),
+        "database": str(tmp_path / "output" / "ci" / "ci_quality.db"),
+        "output_dir": str(tmp_path / "output" / "ci"),
     }}})
 
 

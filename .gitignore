@@ -12,7 +12,7 @@ coverage.xml
 logs/
 output/quality.db
 output/models/
-output/arm_ci/ci_quality.db
+output/ci/*/ci_quality.db
 site/
 
 # Editors / OS

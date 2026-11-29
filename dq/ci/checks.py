@@ -4,8 +4,8 @@ from __future__ import annotations
 import pandas as pd
 
 from dq.ci import CI_CHECKS, KNOWN_CONCLUSIONS
-from dq.ci.fetch import COLUMNS
-from dq.config import get_logger, write_table
+from dq.ci.fetch import COLUMNS, JOB_COLUMNS
+from dq.config import get_logger, project_group, write_table
 
 EXPLANATIONS = {
     "duplicate_in_fetch": "same run returned twice in one download (pages shift while new runs arrive)",
@@ -29,7 +29,7 @@ def validate_ci(df: pd.DataFrame, cfg: dict) -> list[str]:
         errors.append("run_id contains non-numeric values")
     if pd.to_datetime(df.created_at, utc=True, errors="coerce").isna().any():
         errors.append("created_at contains values that are not timestamps")
-    unknown = sorted(set(df.repo.dropna()) - set(cfg["arm_ci"]["repos"]))
+    unknown = sorted(set(df.repo.dropna()) - set(cfg["ci"]["repos"]))
     if unknown:
         errors.append(f"repo not in config: {unknown}")
     if df.workflow.isna().mean() > 0.25:
@@ -37,8 +37,20 @@ def validate_ci(df: pd.DataFrame, cfg: dict) -> list[str]:
     return errors
 
 
+def validate_jobs(df: pd.DataFrame, cfg: dict) -> list[str]:
+    """Contract for a step-level (jobs) landing file."""
+    if df.empty:
+        return ["file has no rows"]
+    missing = [c for c in JOB_COLUMNS if c not in df.columns]
+    if missing:
+        return [f"missing required columns: {missing}"]
+    if pd.to_numeric(df.run_id, errors="coerce").isna().any():
+        return ["run_id contains non-numeric values"]
+    return []
+
+
 def run_ci_checks(raw: pd.DataFrame, cfg: dict) -> pd.DataFrame:
-    c = cfg["arm_ci"]["checks"]
+    c = cfg["ci"]["checks"]
     created = pd.to_datetime(raw.created_at, utc=True, errors="coerce")
     fetched = pd.to_datetime(raw.fetched_at, utc=True, errors="coerce")
     completed = raw.status.eq("completed")
@@ -56,6 +68,7 @@ def build_ci_flags(con, raw: pd.DataFrame, cfg: dict) -> pd.DataFrame:
     flags = run_ci_checks(raw, cfg)
     out = pd.concat([raw, flags], axis=1)
     out["any_issue"] = (flags.sum(axis=1) > 0).astype(int)
+    out["project_group"] = out.repo.map(lambda r: project_group(cfg, r))
     write_table(con, "ci_run_flags", out)
 
     summary = pd.DataFrame([dict(check=k, flagged=int(flags[k].sum()),

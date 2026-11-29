@@ -1,0 +1,5 @@
+repo,workflow,failed_step,failure_category,failed_runs,distinct_jobs,example_job,share_pct
+ARM-software/CMSIS-DSP,CPP Tests,Execute,test,8,6,"CI_cpp_test_run (AC6, M0, COMPLEX_F16_DT)",66.7
+ARM-software/CMSIS-NN,Deploy static content to GitHub Pages,Deploy to GitHub Pages,deploy / publish,2,1,deploy,16.7
+ARM-software/CMSIS-NN,CMSIS NN Float CM55 FVP Regression,Run float CMSIS/FVP regression,test,1,1,FVP AC6@6.24.0,8.3
+ARM-software/CMSIS-NN,Check clang-format,Check changed source files,test,1,1,Check clang-format,8.3

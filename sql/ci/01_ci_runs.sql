@@ -6,7 +6,7 @@ WITH latest AS (
     FROM ci_run_flags
     WHERE missing_conclusion = 0 AND unknown_conclusion = 0
 )
-SELECT run_id, repo, workflow, event, branch_type, is_default_branch, head_sha, run_number, run_attempt,
+SELECT run_id, repo, project_group, workflow, event, branch_type, is_default_branch, head_sha, run_number, run_attempt,
        conclusion, created_at,
        date(created_at)                          AS day,
        date(created_at, '-6 days', 'weekday 1')  AS week_start,     -- Monday of the run's week

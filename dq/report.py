@@ -131,8 +131,8 @@ def write_report(con, cfg: dict, alert: dict, run_info: dict) -> Path:
     detection_html = ("<h2>Quality check accuracy per rule</h2>" + _table(detection.astype(object).fillna(""))
                       if detection is not None else "")
     meta = (f"run {html.escape(run_info.get('run_id', '-'))} · {run_info.get('files_loaded', 0)} new files "
-            "ingested · <b>validation mode</b>: synthetic dataset with injected faults and known ground truth · "
-            "<a href='index.html'>real-data report (Arm CI)</a>")
+            "ingested · synthetic engineering test data with injected faults and known ground truth · "
+            "<a href='case-study.html'>case study on real CI data</a>")
     body = f"""<h2>Findings and recommended actions</h2>{_table(ins)}
 <h2>Quality trend</h2>{_img(charts['trend'], 'Daily quality score trend')}
 <h2>Statistical process control</h2>{_img(charts['pchart'], 'p-charts by line')}
@@ -142,7 +142,7 @@ def write_report(con, cfg: dict, alert: dict, run_info: dict) -> Path:
 {eval_html}
 {detection_html}"""
     path = out_dir / "report.html"
-    path.write_text(render_page("Data Quality Report (validation)", "Data Quality Monitoring: Validation Mode",
+    path.write_text(render_page("Data Quality Report", "Data Quality Monitoring and Root Cause Analysis",
                                 meta, tiles_html, alert_html, body), encoding="utf-8")
     return path
 
@@ -167,6 +167,7 @@ a { color:var(--link); }
 .k { color:var(--muted); font-size:13px; } .v { font-size:20px; font-weight:600; }
 .good { color:#16a34a; } .bad { color:#dc2626; }
 .alert { margin-top:16px; padding:12px 14px; border-radius:10px; background:#fee2e2; color:#7f1d1d; }
+.disclaimer { margin:8px 0 0; padding:8px 12px; border-left:3px solid var(--line); font-size:13px; }
 img { width:100%; background:#fff; border-radius:10px; border:1px solid var(--line); }
 .scroll { overflow-x:auto; }
 table { border-collapse:collapse; width:100%; background:var(--card); font-size:14px; }

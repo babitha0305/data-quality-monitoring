@@ -46,7 +46,7 @@ def _matrix(d: pd.DataFrame, columns: list[str] | None = None) -> pd.DataFrame:
 
 
 def train_ci_model(con, cfg: dict) -> dict:
-    m = cfg["arm_ci"]["ml"]
+    m = cfg["ci"]["ml"]
     d = build_features(read_table(con, "ci_runs"), m["top_workflows"])
     n = len(d)
     test_start = int(n * (1 - m["test_fraction"]))
